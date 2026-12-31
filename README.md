@@ -1,6 +1,6 @@
 # Street View Blackout
 
-Browser extension that hides where you are in Google Street View, and drops you somewhere random when you click its icon.
+Browser extension that drops you somewhere random, with everything that says where you are blacked out.
 
 ## Install
 Unzip first and keep the folder; the browser runs the extension from it.
@@ -12,8 +12,11 @@ Unzip first and keep the folder; the browser runs the extension from it.
 Refresh any Google Maps tab that was already open.
 
 ## Use
-Click the icon on a Google Maps tab to jump to a random Street View. The ticks choose official, unofficial or both, and apply from the next click.
+Click the icon from any tab to jump to a random Street View. The ticks choose official, unofficial or both, and apply from the next click.
 
-Closing Street View with the X shows the map, so that is how you see the answer.
+Everything is blacked out only during a round the extension started. Ordinary Google Maps is untouched. The X (or Esc) asks if you give up, then shows the answer.
+
+## Updating
+Replace the files in your folder with the new ones, then press the reload arrow on the extension's card in `chrome://extensions`.
 
 Repo: https://github.com/AdrianK2013/street-view-blackout

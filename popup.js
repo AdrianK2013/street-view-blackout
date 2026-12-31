@@ -12,11 +12,6 @@ for (const b of Object.values(boxes)) b.addEventListener('change', () => {
   const { kinds } = await api.storage.local.get('kinds');
   const use = Array.isArray(kinds) && kinds.length ? kinds : ['official'];
   for (const k in boxes) boxes[k].checked = use.includes(k);
-  const [tab] = await api.tabs.query({ active: true, currentWindow: true });
-  try {
-    const r = await api.tabs.sendMessage(tab.id, { go: use });
-    status.textContent = r?.ok ? 'Here you go!' : 'No spot found. Click again.';
-  } catch {
-    status.innerHTML = 'Open <a href="https://www.google.com/maps" target="_blank">Google Maps</a> first. Already there? Refresh it once.';
-  }
+  const r = await api.runtime.sendMessage({ go: use }).catch(e => ({ why: String(e?.message ?? e) }));
+  status.textContent = r?.ok ? 'Here you go!' : `Couldn't find a spot (${r?.why ?? 'no answer'}). Click again.`;
 })();

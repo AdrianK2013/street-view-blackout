@@ -1,67 +1,98 @@
-// Runs inside the Google Maps page before Google's own code does.
+// Runs before Google's own code. Does nothing at all unless this page is a round the extension started:
+// those always open at the fake position 0,0, so ordinary Google Maps is never touched.
 (() => {
-  if (window.__svBlackout) return;
-  Object.defineProperty(window, '__svBlackout', { value: true });
+  const KEY = 'svb', HIDDEN = '/maps#hidden', TITLE = 'Street View';
+  const START = /^\/maps\/@0,0,3a,/;
+  const pack = s => btoa([...s].map((c, i) => String.fromCharCode(c.charCodeAt(0) ^ (37 + i % 83))).join(''));
+  const unpack = s => { try { return [...atob(s)].map((c, i) => String.fromCharCode(c.charCodeAt(0) ^ (37 + i % 83))).join(''); } catch { return ''; } };
+  const store = {
+    get() { try { return unpack(sessionStorage.getItem(KEY) || ''); } catch { return ''; } },
+    set(v) { try { v ? sessionStorage.setItem(KEY, pack(v)) : sessionStorage.removeItem(KEY); } catch {} }
+  };
+
+  // Refreshed in the middle of a round: go back to the same spot.
+  if (location.hash === '#hidden' && START.test(store.get())) { location.replace(store.get()); return; }
+  if (!START.test(location.pathname)) return;
+  if (window.top !== window) return;
 
   const root = document.documentElement;
-  const embed = /\/maps\/embed/.test(location.pathname);
-  const HIDDEN = '/maps#hidden', KEY = 'svb-spot', TITLE = 'Street View';
-  const PANELS = '.C5SiJf, [jsaction*="titlecard.main"], .F63Kk, [data-svb-box], .OZ8kuc, .gm-iv-address';
+  const now = performance.now.bind(performance), ask = window.confirm.bind(window);
+  const go = u => location.replace(u);
+  const PANELS = '.C5SiJf, [jsaction*="titlecard.main"], .F63Kk, .OZ8kuc';
+  let on = true, real = '', seen = false;
+  root.setAttribute('data-svb', '');
+  store.set(location.pathname);
 
-  const isStreetView = u => embed || /map_action=pano/.test(u) ||
-    (/!1e1(!|\?|$|&)/.test(u) && /,[\d.]+a,[\d.]+y/.test(u)) || /[?&]layer=c\b/.test(u);
-
-  // A link to the same photo with the coordinates taken out.
+  const isStreetView = u => /!1e1(!|\?|$|&)/.test(u) && /,[\d.]+a,[\d.]+y/.test(u);
+  // Link to the same photo with the coordinates taken out.
   const safeLink = u => {
-    const id = u.match(/!1s([^!?&]+)!2e(\d+)/); if (!id) return null;
+    const id = u.match(/!1s([^!?&]+)!2e(\d+)/); if (!id) return '';
     const h = (u.match(/,(-?[\d.]+)h/) || [])[1] || 0;
     const size = (u.match(/!7i\d+!8i\d+/) || [''])[0];
     return `/maps/@0,0,3a,90y,${h}h,90t/data=!3m${size ? 6 : 4}!1e1!3m${size ? 4 : 2}!1s${id[1]}!2e${id[2]}${size}`;
   };
 
-  const store = {
-    get() { try { return sessionStorage.getItem(KEY); } catch { return null; } },
-    set(v) { try { v ? sessionStorage.setItem(KEY, v) : sessionStorage.removeItem(KEY); } catch {} }
-  };
-
-  // After a refresh, go back to the same spot.
-  if (!embed && location.hash === '#hidden' && store.get()) { location.replace(store.get()); return; }
-
-  let on = false;
-  const set = v => { on = v; v ? root.setAttribute('data-svb', '') : root.removeAttribute('data-svb'); };
-  set(isStreetView(location.href));
-
   // ---- Address bar and tab title
-  if (!embed) for (const k of ['replaceState', 'pushState']) {
-    const real = History.prototype[k];
+  const fixTitle = () => { if (on && document.title !== TITLE) document.title = TITLE; };
+  for (const k of ['replaceState', 'pushState']) {
+    const native = History.prototype[k];
     History.prototype[k] = function (state, t, url) {
-      if (url == null) return real.apply(this, arguments);
+      if (!on || url == null) return native.apply(this, arguments);
       const full = new URL(url, location.origin).href;
-      if (isStreetView(full)) {
-        set(true); fixTitle();
-        const s = safeLink(full); if (s) store.set(s);
-        return real.call(this, state, '', HIDDEN);
+      if (isStreetView(full) && !full.includes('/maps/place/')) { seen = true; real = full; store.set(safeLink(full) || store.get()); }
+      else if (seen) {                       // something tried to leave for the map without giving up
+        root.setAttribute('data-svb', 'cover');
+        setTimeout(() => go(store.get()), 0);
       }
-      set(false); store.set(null);
-      return real.call(this, state, t, url);
+      fixTitle();
+      return native.call(this, state, '', HIDDEN);
     };
   }
-  const fixTitle = () => { if (on && !embed && document.title !== TITLE) document.title = TITLE; };
 
-  // ---- Street names painted on the road
-  const roadFont = f => /bold\s+\d+px\s+"?Arial/i.test(f);
+  // ---- Giving up is the only way to see the answer
+  const giveUp = button => {
+    if (!ask('Give up and see where you are?')) return;
+    on = false; store.set('');
+    if (real && !/\/@0,0,/.test(real)) go(real);
+    else { root.removeAttribute('data-svb'); button?.click(); }
+  };
+
+  // ---- Developer tools open: throw the round away
+  const cancel = () => {
+    if (!on) return;
+    on = false; real = ''; store.set('');
+    window.stop();
+    root.innerHTML = '<head><title>Round cancelled</title></head><body style="margin:15vh auto;max-width:26em;padding:0 1em;font:18px/1.5 system-ui;text-align:center"><h1>Round cancelled</h1><p>Developer tools were opened, so this spot was thrown away. Close them and click the extension for a new one.</p></body>';
+    root.removeAttribute('data-svb');
+  };
+  setInterval(() => { if (!on) return; const t = now(); debugger; if (now() - t > 150) cancel(); }, 400);
+
+  // ---- Ask Google for the photo only. Without parts 2 (address), 5 (nearby places) and 8 (street names),
+  // that information never reaches the browser, so there is nothing to uncover.
+  const trim = u => {
+    if (!on || !/\/maps\/photometa\/(si\/)?v1/.test(String(u))) return u;
+    return String(u).replace(/!4m(\d+)((?:!1e\d+)+)/, (_, n, list) => {
+      const all = list.match(/!1e\d+/g), keep = all.filter(x => !/^!1e[258]$/.test(x));
+      return `!4m${n - all.length + keep.length}${keep.join('')}`;
+    });
+  };
+  const xhrOpen = XMLHttpRequest.prototype.open;
+  XMLHttpRequest.prototype.open = function (m, u, ...rest) { return xhrOpen.call(this, m, trim(u), ...rest); };
+  const nativeFetch = window.fetch;
+  window.fetch = function (u, o) { return nativeFetch.call(window, typeof u === 'string' || u instanceof URL ? trim(u) : u, o); };
+
+  // ---- Backup: street names painted on the road
   for (const C of [window.CanvasRenderingContext2D, window.OffscreenCanvasRenderingContext2D]) if (C)
     for (const k of ['fillText', 'strokeText']) {
-      const real = C.prototype[k];
+      const native = C.prototype[k];
       C.prototype[k] = function () {
-        if (!this.canvas.isConnected && this.canvas.height <= 256 && roadFont(this.font)) return;
-        return real.apply(this, arguments);
+        if (on && !this.canvas.isConnected && this.canvas.height <= 256 && /bold\s+\d+px\s+"?Arial/i.test(this.font)) return;
+        return native.apply(this, arguments);
       };
     }
-  // Backup: skip the drawing step Google uses only for road names.
   for (const C of [window.WebGLRenderingContext, window.WebGL2RenderingContext]) if (C) {
-    const P = C.prototype, label = new WeakSet(), active = new WeakMap();
-    const { shaderSource, attachShader, useProgram } = P, shaders = new WeakSet();
+    const P = C.prototype, label = new WeakSet(), active = new WeakMap(), shaders = new WeakSet();
+    const { shaderSource, attachShader, useProgram } = P;
     P.shaderSource = function (s, src) {
       if (/texture2DProj/.test(src) && /\.rgb,\s*\w+\.a\s*\*\s*\w+\)/.test(src)) shaders.add(s);
       return shaderSource.apply(this, arguments);
@@ -69,8 +100,8 @@
     P.attachShader = function (p, s) { if (shaders.has(s)) label.add(p); return attachShader.apply(this, arguments); };
     P.useProgram = function (p) { active.set(this, !!p && label.has(p)); return useProgram.apply(this, arguments); };
     for (const k of ['drawElements', 'drawArrays']) {
-      const real = P[k];
-      P[k] = function () { if (active.get(this)) return; return real.apply(this, arguments); };
+      const native = P[k];
+      P[k] = function () { if (on && active.get(this)) return; return native.apply(this, arguments); };
     }
   }
 
@@ -85,20 +116,31 @@
     if (!on) return;
     fixTitle();
     document.querySelectorAll(PANELS).forEach(scrub);
-    document.querySelectorAll('a[href*="cbll="], a[href*="cbp="], a[href*="image_key="]').forEach(a => a.removeAttribute('href'));
+    document.querySelectorAll('a[href]').forEach(a => a.removeAttribute('href'));
     document.querySelectorAll('meta[property^="og:"], meta[itemprop]').forEach(m => m.remove());
-    document.querySelectorAll('input').forEach(i => i.toggleAttribute('data-svb-filled', !!i.value));
   };
   let queued = false;
   new MutationObserver(() => {
     if (!on || queued) return; queued = true;
     queueMicrotask(() => { queued = false; sweep(); });
   }).observe(root, { subtree: true, childList: true, characterData: true });
-  document.addEventListener('input', sweep, true);
 
-  // ---- Block copying, right-click and clicking through the boxes
-  const stop = e => { if (on) { e.preventDefault(); e.stopImmediatePropagation(); } };
-  for (const t of ['copy', 'cut', 'contextmenu', 'dragstart']) window.addEventListener(t, stop, true);
-  for (const t of ['click', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'dblclick', 'wheel', 'keydown'])
-    window.addEventListener(t, e => { if (on && e.target.closest?.(PANELS)) stop(e); }, { capture: true, passive: false });
+  // ---- Mouse and keyboard
+  const stop = e => { e.preventDefault(); e.stopImmediatePropagation(); };
+  for (const t of ['copy', 'cut', 'contextmenu', 'dragstart', 'selectstart'])
+    window.addEventListener(t, e => { if (on) stop(e); }, true);
+  for (const t of ['click', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'dblclick', 'wheel'])
+    window.addEventListener(t, e => {
+      if (!on) return;
+      const x = e.target.closest?.('[jsaction*="imageheader.close"], [jsaction*="titlecard.exit"]');
+      if (x) { stop(e); if (t === 'click') giveUp(x); }
+      else if (e.target.closest?.(PANELS)) stop(e);
+    }, { capture: true, passive: false });
+  window.addEventListener('keydown', e => {
+    if (!on) return;
+    const k = e.key.toLowerCase(), cmd = e.ctrlKey || e.metaKey;
+    if (k === 'escape') { stop(e); giveUp(document.querySelector('[jsaction*="imageheader.close"]')); }
+    else if (k === 'f12' || k === '/' || (cmd && 'uspcaxf'.includes(k)) || (cmd && (e.shiftKey || e.altKey) && 'ijck'.includes(k)) ||
+      (cmd && e.altKey) || e.target.closest?.(PANELS)) stop(e);
+  }, true);
 })();

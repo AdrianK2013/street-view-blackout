@@ -25,3 +25,25 @@ Then refresh Google Maps once.
 I tested the boxes on real Google Maps, and the full extension in Chrome with a stand-in Maps page, so your install is its first full run on the real site. I haven't tried it in Firefox, or on maps built into other websites.
 
 The code is on [GitHub](https://github.com/AdrianK2013/street-view-blackout). I skipped Vercel and the artifact because an extension has no web page to show.
+
+🔵 **You:** make it completly cheat proof and also it doesnt randomly spawn you anywhere and also for just casual use of google maps i dotn want it to literally block everything out i want it to only block out the ones it randomly chose for you via the extension
+
+🟠 **Claude:** **Version 2 is ready, with all three changes.** The new `street-view-blackout.zip` replaces the old one.
+
+**To update:** unzip it over your old folder, go to `chrome://extensions` and press the reload arrow on Street View Blackout. If Chrome asks for permission to use google.com, allow it, because the random button needs it.
+
+**1. Random spots**
+The old version only worked if you'd refreshed Google Maps after installing it, which is probably why nothing happened for you. Now you can click the icon from any tab. If you're not on Google Maps, it opens the spot in a new tab. If it fails, the popup tells you why.
+
+**2. Normal Google Maps is left alone**
+Boxes only appear on spots the extension picked. Everything else looks and works as usual.
+
+**3. Much harder to cheat**
+- **The address is never downloaded.** The extension asks Google for the photo without the address, street names or nearby places, so there's nothing under the address box to uncover.
+- **Shortcuts are gone.** Search, Share, links, right-click and copying are all off during a round.
+- **You have to give up to see the answer.** The X and Esc ask first, then show you where you were.
+- **Opening developer tools cancels the round** and throws the spot away.
+
+**Is it completely cheat-proof?** No, and no extension can be. The photo has to reach your computer, so an expert could still trace it. Anyone can also screenshot it and search for the picture. But nobody will find the answer by just clicking around.
+
+**What I tested:** the full extension passed every check in Chrome with a stand-in Maps page. On real Google Maps, the boxes, the missing address and walking around all worked. I couldn't press your real toolbar button, so if a click doesn't take you anywhere, send me what the popup says.
