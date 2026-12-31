@@ -89,7 +89,10 @@
   $('stay').onclick = () => { $('ask').hidden = true; };
   // If the extension was reloaded or updated meanwhile, it can't answer, so leave without it.
   const leave = () => location.assign('/maps');
-  $('leave').onclick = () => { try { api.runtime.sendMessage({ leave: true }).catch(leave); } catch { leave(); } };
+  $('leave').onclick = () => {
+    $('ask').hidden = true; $('title').textContent = 'Leaving…'; $('sub').textContent = ''; $('cover').classList.remove('gone');
+    try { api.runtime.sendMessage({ leave: true }).catch(leave); } catch { leave(); }
+  };
   window.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || !$('ask').hidden) return;
     if (e.code === 'Space' && !shadow.activeElement) { e.preventDefault(); e.stopImmediatePropagation(); say('go'); }

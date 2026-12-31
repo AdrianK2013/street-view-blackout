@@ -1,6 +1,6 @@
 # Street View Blackout
 
-Browser extension that turns Google Maps into a location guessing game: 5 random Street Views, with everything that says where you are blacked out.
+Browser extension that turns Google Maps into a location guessing game: random Street Views from around the world, with everything that says where you are removed.
 
 ## Install
 Unzip first and keep the folder; the browser runs the extension from it.
@@ -12,18 +12,19 @@ Unzip first and keep the folder; the browser runs the extension from it.
 Refresh any Google Maps tab that was already open.
 
 ## Play
-Click the icon from any tab, pick your rules and press **Play 5 rounds**.
+Click the icon from any tab, pick your rules and press **Play**.
 
-- **Street View:** official, unofficial or both.
-- **Rules:** moving on or off, and a time limit per round (none, 30 s, 1, 2 or 5 min).
-- Drop a pin on the map in the bottom-left corner and press **Guess**. Each round is worth up to 5,000 points, 25,000 in total.
-- The X (or Esc) asks before quitting, then shows where you are.
+- **Classic:** 5 rounds. Drop a pin and press **Guess** (or space). Up to 5,000 points per round, 25,000 in total.
+- **Country streak:** click the country you think you're in. One wrong guess ends it.
+- **Movement:** moving, no moving, or frozen (NMPZ: no moving, panning or zooming).
+- **Time per round:** none, 10 s, 30 s, 1 min or 2 min.
+- **Street View:** official (Google's cars), unofficial (people's photos) or both.
 
-Everything is blacked out only during a game. Ordinary Google Maps is untouched.
+Press **R** to go back to the start of the round. Ordinary Google Maps is untouched.
 
 ## Updating
-Replace the files in your folder with the new ones, then press the reload arrow on the extension's card in `chrome://extensions`.
+Replace the files in your folder with the new ones, then click the extension's icon. It loads the new version by itself.
 
-Guess map: [MapLibre](https://maplibre.org) (bundled) with [OpenFreeMap](https://openfreemap.org) tiles, data from OpenStreetMap.
+Guess map: [MapLibre](https://maplibre.org) (bundled) with [OpenFreeMap](https://openfreemap.org) tiles, data from OpenStreetMap. Country shapes: Natural Earth, via [world-atlas](https://github.com/topojson/world-atlas).
 
 Repo: https://github.com/AdrianK2013/street-view-blackout

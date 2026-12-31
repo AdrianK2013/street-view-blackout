@@ -133,7 +133,7 @@ const summary = s => {
   $('show').hidden = true; ended();
 };
 $('show').onclick = () => ask({ show: round });
-$('leave').onclick = () => ask({ leave: true });
+$('leave').onclick = () => { $('line').textContent = 'Opening Google Maps…'; ask({ leave: true }); };
 for (const id of ['next', 'again']) $(id).onclick = async () => {
   if ($(id).disabled) return;
   $(id).disabled = true; $('line').textContent = 'Finding a random spot…';
