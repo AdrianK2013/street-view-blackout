@@ -189,12 +189,14 @@ const size = n => {
 $('smaller').onclick = () => { size(settings.size - 1); store(); };
 $('bigger').onclick = () => { size(settings.size + 1); store(); };
 const small = on => document.body.classList.toggle('small', on);
-const keep = on => { settings.keep = on; $('pin').setAttribute('aria-pressed', on); if (on) { small(false); tell({ over: true }); } };
+const keep = on => { settings.keep = on; $('pin').setAttribute('aria-pressed', on); tell({ keep: on }); };
 $('pin').onclick = () => { keep(!settings.keep); store(); };
-const grow = over => { if (over || !settings.keep) { small(!over); tell({ over }); } };
-document.documentElement.addEventListener('pointerenter', () => grow(true));
-document.documentElement.addEventListener('pointerdown', () => grow(true));
-document.documentElement.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') grow(false); });
+// The page decides when the map is big or small; this frame only says where the mouse is.
+let hovering = false;
+const hover = on => { if (on !== hovering) { hovering = on; tell({ hover: on }); } };
+document.documentElement.addEventListener('pointerenter', () => { hovering = true; tell({ hover: true }); });
+for (const t of ['pointermove', 'pointerdown']) document.documentElement.addEventListener(t, () => hover(true));
+document.documentElement.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !e.buttons) hover(false); });
 const space = () => { if (playing) { if (pin || picked) submit(); } else for (const id of ['next', 'again']) if (!$('end').hidden && !$(id).hidden) return $(id).click(); };
 addEventListener('keydown', e => { if (e.code === 'Space' && e.target.tagName !== 'BUTTON' && !e.repeat) { e.preventDefault(); space(); } });
 
@@ -211,7 +213,9 @@ const begin = async () => {
 addEventListener('message', e => {
   if (e.source !== parent) return;
   if (e.data?.svb === 'begin') begin(); else if (e.data?.svb === 'go') space();
-  else if (e.data?.svb === 'out' && playing) grow(false);
+  else if (e.data?.svb === 'out') hovering = false;       // the page saw the mouse somewhere else
+  else if (e.data?.svb === 'big') small(false);
+  else if (e.data?.svb === 'small') { hovering = false; if (playing) small(true); }
 });
 (async () => {
   const s = await ask({ peek: true });

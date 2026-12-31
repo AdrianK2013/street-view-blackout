@@ -189,3 +189,25 @@ How it works:
 The − and + size buttons and Keep open on the guess map still work during a game, since they only change how the map looks.
 
 I tested all of this in my test browser, not in your Edge.
+
+🔵 **You:** add a direction dial bar sideways thing under timer like geogussrs and fix the compass that came with google maps its stil lreally bug also fix map hover its really buggy
+
+🟠 **Claude:** All three are done in version 5.3. Click the extension's icon once to update, then again to play.
+
+**Direction bar**
+A sliding bar under the timer shows which way you're facing (N, NE, E and so on), with north in yellow. It moves as you turn. It shows in every mode, including Frozen.
+
+**Compass**
+Google's compass broke when I moved it to the left side, so I've hidden it and made the game its own:
+- A round compass button at the bottom left. Click it, or press **N**, to face north.
+- **+** and **−** zoom buttons under it.
+
+These sit above Back to start and are hidden in Frozen mode.
+
+**Map hover**
+I rewrote how the guess map grows and shrinks:
+- It stays big for a moment after your mouse leaves, so brushing the edge doesn't make it flicker.
+- It no longer shrinks while you're dragging the map, even if your mouse goes outside it.
+- Moving quickly in and out no longer leaves it stuck big or small.
+
+**What I tested:** all of it passed in my test browser with a stand-in page. On real Google Maps I confirmed the game can read the direction from Google's hidden compass and that the hidden zoom button still works when the game presses it. I couldn't watch the bar turn live in your Edge, so if it doesn't move when you look around, tell me.
