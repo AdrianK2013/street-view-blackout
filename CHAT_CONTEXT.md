@@ -65,3 +65,17 @@ You get one guess per spot, and it's measured from where you **started**, even i
 **To update:** unzip the new `street-view-blackout.zip` over your old folder, then press the reload arrow on Street View Blackout in `chrome://extensions`.
 
 I played full rounds in a test Chrome with a stand-in Maps page and plain map tiles, and everything worked, including after a refresh. I haven't seen it on the real Google Maps yet, so if the map is blank or missing, send me a screenshot.
+
+🔵 **You:** justu pdate my extension in edge
+
+🟠 **Claude:** **The new files are on your computer. You just need to click Reload in Edge**, because I'm not able to click inside your browser.
+
+1. Go to `edge://extensions`
+2. Find **Street View Blackout** and click **Reload**
+3. Check that it says version **2.1.0**
+
+Then click the extension's icon from any tab, and you should land somewhere random with the guess map in the bottom-left corner.
+
+I updated the `street-view-blackout` folder in your Downloads. It was still on version **1.0**, which explains why random spots weren't working and normal Google Maps was getting blacked out. Those fixes came in version 2, so you're getting them now along with the guess map.
+
+If it still says 1.0.0 after you reload, Edge is using a different copy of the folder. Tell me and I'll help you find it. Don't delete or move the folder in Downloads, or the extension will stop working.
