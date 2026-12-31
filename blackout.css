@@ -3,6 +3,6 @@ html[data-svb] * { user-select: none !important; -webkit-user-select: none !impo
 html[data-svb] :is(.C5SiJf, .F63Kk, .Owrmqf, .PlF8V, .OZ8kuc, [jsaction*="titlecard."], [jsaction*="minimap."], [jsaction*="omnibox."],
   [jsaction*="imageheader."], [jsaction*="runway."], [jsaction*="fineprint."], a) { display: none !important; }
 /* Compass and zoom go to the left, because the guess map is on the right */
-html[data-svb] .TorxFf { left: 16px !important; right: auto !important; }
-html[data-svb="still"] .TorxFf { display: none !important; }
+html[data-svb] :is(.TorxFf, [data-svb-controls]) { left: 16px !important; right: auto !important; }
+html[data-svb="still"] :is(.TorxFf, [data-svb-controls]) { display: none !important; }
 @media print { html[data-svb] body { display: none !important; } }

@@ -3,26 +3,41 @@ const $ = id => document.getElementById(id);
 const tell = svb => parent.postMessage({ svb }, 'https://www.google.com');
 const ask = m => api.runtime.sendMessage(m).catch(e => ({ why: String(e?.message ?? e) }));
 const num = n => n.toLocaleString('en');
-const distance = m => m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toLocaleString('en', { maximumFractionDigits: m < 1e5 ? 1 : 0 })} km`;
 const country = code => code ? `${Geo.flag(code)} ${Geo.name(code)}`.trim() : 'Unknown country';
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let settings = { units: 'km', token: '', style: 'streets-v12', size: 1, keep: false };
+const distance = m => {
+  if (settings.units === 'mi') { const mi = m / 1609.344; return mi < 0.2 ? `${Math.round(m * 3.28084)} ft` : `${mi.toLocaleString('en', { maximumFractionDigits: mi < 100 ? 1 : 0 })} mi`; }
+  return m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toLocaleString('en', { maximumFractionDigits: m < 1e5 ? 1 : 0 })} km`;
+};
+const note = text => { $('note').textContent = text; $('note').hidden = !text; if (text) setTimeout(() => { $('note').hidden = true; }, 7000); };
 
-maplibregl.setWorkerUrl(api.runtime.getURL('maplibre/maplibre-gl-csp-worker.js'));
-const map = new maplibregl.Map({
-  container: 'map', style: 'https://tiles.openfreemap.org/styles/bright', center: [10, 20], zoom: 0,
-  dragRotate: false, pitchWithRotate: false, touchPitch: false, maxZoom: 19, attributionControl: { compact: true }
-});
-map.touchZoomRotate.disableRotation();
-map.keyboard.disable();
-map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
-new ResizeObserver(() => map.resize()).observe($('map'));
-const styled = new Promise(done => map.isStyleLoaded() ? done() : map.once('load', done));
-
+// ---- The map
+let map, styled;
+const makeMap = async () => {
+  settings = { ...settings, ...(await api.storage.local.get('settings')).settings };
+  let style = MapStyle.FREE;
+  if (settings.token) {
+    if (await MapStyle.works(settings.token, settings.style)) { style = MapStyle.mapbox(settings.token, settings.style); $('mb').hidden = false; }
+    else note("Mapbox didn't accept your token, so this is the free map.");
+  }
+  maplibregl.setWorkerUrl(api.runtime.getURL('maplibre/maplibre-gl-csp-worker.js'));
+  map = new maplibregl.Map({ container: 'map', style, center: [10, 20], zoom: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false,
+    maxZoom: 19, attributionControl: { compact: true } });
+  map.touchZoomRotate.disableRotation();
+  map.keyboard.disable();
+  map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+  new ResizeObserver(() => map.resize()).observe($('map'));
+  styled = new Promise(done => map.isStyleLoaded() ? done() : map.once('load', done));
+  map.on('click', click);
+};
 const dot = (kind, at, { draggable = false, label = '' } = {}) => {
   const element = document.createElement('div');
   element.className = 'dot ' + kind; element.textContent = label;
   element.title = kind === 'mine' ? 'Your guess' : 'The answer';
   return new maplibregl.Marker({ element, draggable }).setLngLat(at).addTo(map);
 };
+const view = (b, opts = {}) => map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { animate: false, padding: 4, ...opts });
 
 // ---- Country colours, for streaks
 const paint = async (id, code, color) => {
@@ -38,7 +53,7 @@ const paint = async (id, code, color) => {
 
 // ---- Guessing
 let pin = null, picked = null, playing = false, streak = false, clock = 0;
-map.on('click', async e => {
+const click = async e => {
   if (!playing) return;
   if (streak) {
     await Geo.load();
@@ -49,7 +64,7 @@ map.on('click', async e => {
   } else if (pin) pin.setLngLat(e.lngLat);
   else { pin = dot('mine', e.lngLat, { draggable: true }); $('guess').textContent = 'Guess'; }
   $('guess').disabled = false;
-});
+};
 const submit = async () => {
   if (!playing) return;
   playing = false; clearInterval(clock); $('guess').disabled = true; $('guess').textContent = 'Checking…';
@@ -62,7 +77,7 @@ $('guess').onclick = submit;
 // ---- Results
 const open = () => {
   document.body.classList.remove('playing');
-  $('guess').hidden = $('pin').hidden = true; $('end').hidden = false;
+  $('guess').hidden = $('tools').hidden = true; $('end').hidden = false;
   tell({ full: true });
   document.querySelectorAll('.dot').forEach(d => d.remove()); pin = null;
 };
@@ -92,8 +107,22 @@ const show = async rounds => {
   map.addLayer({ id: 'lines', type: 'line', source: 'lines', paint: { 'line-color': '#111', 'line-width': 3, 'line-dasharray': [2, 2] } });
 };
 const fill = part => { $('fill').style.width = '0'; setTimeout(() => $('fill').style.width = part * 100 + '%', 60); };
+// Counts the number up
+const count = (to, text) => {
+  if (calm || !to) { $('big').textContent = text(to); return; }
+  const t0 = performance.now(), step = now => {
+    const p = Math.min(1, (now - t0) / 900), v = Math.round(to * (1 - (1 - p) ** 3));
+    $('big').textContent = text(v);
+    if (p < 1) requestAnimationFrame(step);
+  };
+  $('big').textContent = text(0); requestAnimationFrame(step);
+  setTimeout(() => { $('big').textContent = text(to); }, 1000);     // in case the tab is in the background
+};
 const record = s => s.record ? 'New best score!' : s.best ? `Your best: ${num(s.best)}` : '';
-const ended = () => { $('next').hidden = true; $('leave').hidden = $('again').hidden = false; $('again').focus(); };
+const ended = s => {
+  $('next').hidden = true; $('leave').hidden = false; $('again').hidden = !!s.daily;
+  ($('again').hidden ? $('leave') : $('again')).focus();
+};
 
 let round = 1;
 const finish = async s => {
@@ -109,28 +138,36 @@ const finish = async s => {
     $('big').textContent = right ? `Streak: ${s.score}` : 'Streak over';
     $('line').textContent = right ? 'Correct!' : (s.result.picked ? `You guessed ${Geo.name(s.result.picked)}.` : 'You ran out of time.') +
       ` You got ${s.score} in a row. ${record(s)}`;
-    if (!right) return ended();
+    if (!right) return ended(s);
     $('next').textContent = 'Keep going';
   } else {
     show([s.result]); fill(s.result.points / s.max);
-    $('big').textContent = `${num(s.result.points)} points`;
-    $('line').textContent = s.result.pin ? `You were ${distance(s.result.metres)} away.` : 'You ran out of time.';
+    count(s.result.points, v => `${num(v)} points`);
+    $('line').textContent = (s.result.pin ? `You were ${distance(s.result.metres)} away.` : 'You ran out of time.') + ` Round ${s.round} of ${s.of}.`;
     $('next').textContent = s.round < s.of ? 'Next round' : 'See your results';
   }
   $('next').focus();
 };
+const square = p => p >= 4500 ? '🟩' : p >= 3000 ? '🟨' : p >= 1500 ? '🟧' : '🟥';
 const summary = s => {
   show(s.summary); fill(s.score / (s.max * s.of));
-  $('place').textContent = record(s);
-  $('big').textContent = `${num(s.score)} / ${num(s.max * s.of)}`;
-  $('line').textContent = 'Click a round to see the place.';
+  const title = s.daily ? `Daily challenge, ${new Date(s.daily + 'T12:00').toLocaleDateString('en', { month: 'long', day: 'numeric' })}` : `${s.mapName} map`;
+  $('place').textContent = [title, s.daily ? '' : record(s)].filter(Boolean).join(' · ');
+  count(s.score, v => `${num(v)} / ${num(s.max * s.of)}`);
+  $('line').textContent = s.daily ? 'Come back tomorrow for a new one. Click a round to see the place.' : 'Click a round to see the place.';
   $('list').replaceChildren(...s.summary.map((r, i) => {
     const li = document.createElement('li'), b = document.createElement('button'), pts = document.createElement('b');
     b.className = 'plain'; pts.textContent = num(r.points);
     b.append(country(r.country), pts, r.pin ? distance(r.metres) : 'No guess');
     b.onclick = () => ask({ show: i + 1 }); li.append(b); return li;
   }));
-  $('show').hidden = true; ended();
+  $('show').hidden = true; $('copy').hidden = false;
+  $('copy').onclick = async () => {
+    const text = `Street View Blackout · ${title}\n${num(s.score)} / ${num(s.max * s.of)}\n${s.summary.map(r => square(r.points)).join('')}`;
+    try { await navigator.clipboard.writeText(text); $('copy').textContent = 'Copied!'; } catch { $('copy').textContent = "Couldn't copy"; }
+    setTimeout(() => { $('copy').textContent = 'Copy result'; }, 2000);
+  };
+  ended(s);
 };
 $('show').onclick = () => ask({ show: round });
 $('leave').onclick = () => { $('line').textContent = 'Opening Google Maps…'; ask({ leave: true }); };
@@ -138,14 +175,22 @@ for (const id of ['next', 'again']) $(id).onclick = async () => {
   if ($(id).disabled) return;
   $(id).disabled = true; $('line').textContent = 'Finding a random spot…';
   const s = await ask({ [id]: true });
-  if (s?.summary) summary(s);
+  if (s?.summary) { $(id).disabled = false; summary(s); }
   else if (!s?.ok) { $(id).disabled = false; $('line').textContent = `Couldn't find a spot (${s?.why ?? 'no answer'}). Try again.`; }
 };
 
 // ---- Size of the panel, and the space bar
-const keep = on => { $('pin').setAttribute('aria-pressed', on); api.storage.local.set({ keep: on }); if (on) tell({ over: true }); };
-$('pin').onclick = () => keep($('pin').getAttribute('aria-pressed') !== 'true');
-const grow = over => { if (over || $('pin').getAttribute('aria-pressed') !== 'true') tell({ over }); };
+// Only the size and the pin are saved from here, so a token changed in the menu meanwhile is kept.
+const store = async () => api.storage.local.set({ settings: { ...(await api.storage.local.get('settings')).settings, size: settings.size, keep: settings.keep } });
+const size = n => {
+  settings.size = Math.max(0, Math.min(3, n)); tell({ size: settings.size });
+  $('smaller').disabled = settings.size === 0; $('bigger').disabled = settings.size === 3;
+};
+$('smaller').onclick = () => { size(settings.size - 1); store(); };
+$('bigger').onclick = () => { size(settings.size + 1); store(); };
+const keep = on => { settings.keep = on; $('pin').setAttribute('aria-pressed', on); if (on) tell({ over: true }); };
+$('pin').onclick = () => { keep(!settings.keep); store(); };
+const grow = over => { if (over || !settings.keep) tell({ over }); };
 document.documentElement.addEventListener('pointerenter', () => grow(true));
 document.documentElement.addEventListener('pointerdown', () => grow(true));
 document.documentElement.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') grow(false); });
@@ -169,17 +214,20 @@ addEventListener('message', e => {
 (async () => {
   const s = await ask({ peek: true });
   if (!s?.round) {
-    tell({ title: 'No game here', sub: 'Click the extension to start one.' }); Updates.check(); return;
+    tell({ title: 'No game here', sub: 'Click the extension to start one.', nogame: true }); Updates.check(); return;
   }
+  await makeMap();
+  size(settings.size);
   streak = s.mode === 'streak';
   if (streak) { $('guess').textContent = 'Click a country'; Geo.load(); }
   if (s.summary) return summary(s);
   if (s.result) return finish(s);
-  if ((await api.storage.local.get('keep')).keep) keep(true);
+  if (s.map !== 'world') view(s.bounds);
+  if (settings.keep) keep(true);
   tell({
-    title: streak ? `Streak: ${s.score}` : `Round ${s.round}`,
+    title: streak ? `Streak: ${s.score}` : s.daily ? `Daily · Round ${s.round}` : `Round ${s.round}`,
     sub: { moving: 'Look around. You can move.', still: 'No moving. You can turn and zoom.', nmpz: 'No moving, turning or zooming.' }[s.moves],
-    board: streak ? [['Streak', num(s.score)], ['Best', num(s.best)]] : [['Round', `${s.round} / ${s.of}`], ['Score', num(s.score)]],
+    board: streak ? [['Streak', num(s.score)], ['Best', num(s.best)]] : [['Map', s.daily ? 'Daily' : s.mapName], ['Round', `${s.round} / ${s.of}`], ['Score', num(s.score)]],
     left: null, loaded: true
   });
 })();

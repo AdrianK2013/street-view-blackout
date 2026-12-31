@@ -20,7 +20,7 @@
 
   const root = document.documentElement, now = performance.now.bind(performance);
   const photo = u => { const m = u?.match(/!1s([^!?&]+)!2e/); return m && decodeURIComponent(m[1]); };
-  let on = true, seen = false, pushed = false, ready = false, current = photo(location.pathname);
+  let on = true, seen = false, depth = 0, ready = false, current = photo(location.pathname);
   let again = false; try { again = !!sessionStorage.getItem(AGAIN); sessionStorage.removeItem(AGAIN); } catch {}
   const start = again && store.get().start || location.pathname;
   const save = spot => store.set({ spot, start });
@@ -50,7 +50,7 @@
         const at = photo(full);
         if (rules !== '90' && at && at !== photo(start)) setTimeout(goToStart, 0);      // no moving
         else { current = at || current; save(safeLink(full) || store.get().spot); }
-        if (k === 'pushState') pushed = true;
+        if (k === 'pushState') depth++;
         seen = true;
         if (!/\/@0,0,/.test(full)) isReady();
       } else if (seen) setTimeout(() => go(store.get().spot), 0);     // something tried to leave for the map
@@ -58,13 +58,16 @@
       return native.call(this, state, '', HIDDEN);
     };
   }
-  window.addEventListener('popstate', () => { pushed = false; });
+  // Google adds one history entry when the player first moves, so stepping back returns to the start at once.
+  let target = 0;
+  window.addEventListener('popstate', () => { depth = target; });
+  const stepBack = n => { target = depth - n; history.go(-n); };
   const goToStart = () => {
-    if (!pushed) return go(start);
-    history.back();                                   // instant: Google keeps the starting photo one step back
+    if (!depth) return go(start);
+    stepBack(depth);
     setTimeout(() => { if (on && current !== photo(start)) go(start); }, 2500);
   };
-  document.addEventListener('svb-start', () => { if (current !== photo(start)) goToStart(); });
+  document.addEventListener('svb-start', () => { if (rules === '90' && current !== photo(start)) goToStart(); });
 
   // ---- Developer tools open: throw the round away
   const cancel = () => {
@@ -103,7 +106,17 @@
   // ---- Delete Google's panels: address, mini-map, search, share, close, photo strip, links
   const GONE = '.C5SiJf, .F63Kk, .Owrmqf, .PlF8V, .OZ8kuc, [jsaction*="titlecard."], [jsaction*="minimap."], [jsaction*="omnibox."], ' +
     '[jsaction*="imageheader."], [jsaction*="runway."], [jsaction*="fineprint."], a, meta[property^="og:"], meta[itemprop]';
-  const sweep = () => { if (!on) return; fixTitle(); document.querySelectorAll(GONE).forEach(e => e.remove()); };
+  const sweep = () => {
+    if (!on) return;
+    fixTitle(); document.querySelectorAll(GONE).forEach(e => e.remove());
+    // In the small print, keep the copyright and drop the rest (the date the photo was taken is a clue).
+    document.querySelectorAll('[role="contentinfo"] > *').forEach(e => { if (!e.textContent.includes('©')) e.remove(); });
+    let c = document.querySelector('[jsaction*="compass."]');
+    if (c && !document.querySelector('[data-svb-controls]')) {
+      while (c.parentElement && c.parentElement.getBoundingClientRect().width < 200) c = c.parentElement;
+      c.setAttribute('data-svb-controls', '');
+    }
+  };
   new MutationObserver(sweep).observe(root, { subtree: true, childList: true });
 
   // ---- Mouse and keyboard

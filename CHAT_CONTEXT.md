@@ -126,3 +126,36 @@ I gave it its own yellow road-sign look instead of copying GeoGuessr's design.
 **Updates are easier too.** When I put new files in your folder, just click the extension's icon and it loads them by itself.
 
 **What I tested:** both game types, the timer, Frozen mode and quitting all passed in my test browser. In your Edge on the real Google Maps, I saw real spots load with everything removed, and the score, timer and Quit worked. I couldn't see the new guess map there, because Edge stops drawing windows that are in the background. If it's black when you play, send me a screenshot.
+
+🔵 **You:** use mapbox map and make the entire extension really good like geogussr level fix every bug and add every feature you need and keep improvising until its good like chatgpt persistent find out waht persisten mode is first
+
+🟠 **Claude:** **Version 5 is in your extension folder. Click the extension's icon once and it updates itself**, then click it again to play.
+
+**Persistent mode** is a ChatGPT/Codex feature that keeps working toward a goal and improving its own work without waiting for another prompt. I worked the same way here: build, test, fix, repeat.
+
+**Mapbox**
+Mapbox only works with your own access token, so there's one step for you:
+1. Sign up at [mapbox.com](https://account.mapbox.com/auth/signup/) and choose **Start without a credit card**. I can't make the account for you, and you may want to check with a parent first.
+2. Copy your default public token. It starts with `pk.`
+3. In the extension, open **Settings**, paste it and press **Save**.
+
+You can then pick Streets, Outdoors, Satellite or Dark. Until you add a token, the game uses the free map. The no-card account has monthly limits. If Mapbox ever stops accepting your token, the game switches back to the free map and tells you.
+
+**New features**
+- **Daily challenge:** the same 5 spots for everyone each day, 2 minutes a round, one try per day.
+- **Maps:** play the whole world or one continent. Smaller maps score more strictly.
+- **Copy result:** copies your score with coloured squares so you can send it to friends.
+- **Stats:** the menu shows your games played, best and average.
+- **Map size:** the − and + buttons on the guess map change its size, and it remembers.
+- **Miles or kilometres** in Settings.
+- **Score counts up** on the results screen.
+
+**Fixes**
+- The date the photo was taken is now hidden, since it was a free clue.
+- Back to start is instant again after you've walked around.
+- A page with no game on it now has a "Back to Google Maps" button.
+- Changing the map size during a game can no longer wipe a token you just saved.
+
+**One thing I dropped:** I built an Undo button, then found Google Maps can't step back one move at a time, so I removed it instead of shipping something broken.
+
+**What I tested:** every mode, the daily challenge, the Mapbox settings and all the new features passed in my test browser with stand-in pages. On real Google Maps I checked the page clean-up and Back to start, and that Mapbox rejects a bad token the way the game expects. I haven't seen real Mapbox tiles, because that needs your token, and this version hasn't been played in your Edge yet. If anything looks wrong, send me a screenshot.

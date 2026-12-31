@@ -28,13 +28,13 @@ const Geo = (() => {
       return hit;
     },
     // A random point inside a country, as [lat, lng].
-    inside(country) {
+    inside(country, rand = Math.random) {
       const size = p => { const b = box(p); return (b[2] - b[0]) * (b[3] - b[1]); };
-      let pick = Math.random() * country.p.reduce((s, p) => s + size(p), 0), poly = country.p[0];
+      let pick = rand() * country.p.reduce((s, p) => s + size(p), 0), poly = country.p[0];
       for (const p of country.p) if ((pick -= size(p)) <= 0) { poly = p; break; }
       const b = box(poly);
       for (let i = 0; i < 300; i++) {
-        const x = b[0] + Math.random() * (b[2] - b[0]), y = b[1] + Math.random() * (b[3] - b[1]);
+        const x = b[0] + rand() * (b[2] - b[0]), y = b[1] + rand() * (b[3] - b[1]);
         if (inPoly(x, y, poly)) return [y, x];
       }
       return [poly[0][0][1], poly[0][0][0]];

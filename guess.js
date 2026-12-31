@@ -11,9 +11,9 @@
     * { box-sizing: border-box; font-family: system-ui, sans-serif; }
     [hidden] { display: none !important; }
     #shield { position: absolute; inset: 0; pointer-events: auto; }
-    #panel { position: absolute; right: 16px; bottom: 30px; width: min(290px, 48vw); height: 230px; border-radius: 12px; overflow: hidden;
+    #panel { --s: 1; position: absolute; right: 16px; bottom: 30px; width: min(calc(250px + 50px * var(--s)), 48vw); height: calc(200px + 36px * var(--s)); border-radius: 12px; overflow: hidden;
       box-shadow: 0 3px 18px #0008; background: #111; pointer-events: auto; opacity: .88; transition: width .16s .3s, height .16s .3s, opacity .16s .3s; }
-    #panel.over { width: min(680px, calc(100vw - 90px)); height: min(520px, 70vh); opacity: 1; transition-delay: 0s; }
+    #panel.over { width: min(calc(480px + 180px * var(--s)), calc(100vw - 90px)); height: min(calc(380px + 120px * var(--s)), calc(100vh - 110px)); opacity: 1; transition-delay: 0s; }
     #panel.full { right: 0; bottom: 0; width: 100vw; height: 100vh; border-radius: 0; opacity: 1; transition: none; }
     iframe { width: 100%; height: 100%; border: 0; display: block; }
     .chip { position: absolute; background: #f3c623; color: #111; border-radius: 12px; box-shadow: 0 2px 14px #0006; pointer-events: auto; font-variant-numeric: tabular-nums; }
@@ -32,6 +32,7 @@
     #cover.gone { opacity: 0; pointer-events: none; }
     #cover b { font-size: clamp(40px, 9vw, 92px); font-weight: 850; line-height: 1; letter-spacing: -.02em; }
     #cover span { font-size: 18px; font-weight: 550; }
+    #home { margin-top: 12px; padding: 13px 18px; border-radius: 10px; background: #111; color: #fff; }
     #road { width: 180px; height: 8px; margin-top: 14px; border-radius: 4px; background: repeating-linear-gradient(90deg, #111 0 28px, #0000 28px 46px); animation: drive .5s linear infinite; }
     @keyframes drive { to { background-position-x: -46px; } }
     #ask { background: #000a; }
@@ -50,12 +51,12 @@
     <button id="start" class="chip" title="Go back to where this round started (R)" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 15V2h9l-2 3.5L12 9H4.5v6z" fill="currentColor"/></svg>Back to start</button>
   </div>
   <div id="panel"></div>
-  <div id="cover"><b id="title"></b><span id="sub"></span><div id="road"></div></div>
+  <div id="cover"><b id="title"></b><span id="sub"></span><div id="road"></div><button id="home" hidden>Back to Google Maps</button></div>
   <div id="ask" hidden><div role="dialog" aria-label="Quit the game?">Quit this game?<p><button id="stay" class="plain">Keep playing</button><button id="leave">Quit</button></p></div></div>`;
   const $ = id => shadow.getElementById(id);
   const frame = document.createElement('iframe');
   frame.src = api.runtime.getURL('guess.html');
-  frame.title = 'Guess map';
+  frame.title = 'Guess map'; frame.allow = 'clipboard-write';
   $('panel').append(frame);
   const say = m => frame.contentWindow?.postMessage({ svb: m }, origin);
 
@@ -70,6 +71,8 @@
   window.addEventListener('message', e => {
     const m = e.source === frame.contentWindow && e.data?.svb; if (!m) return;
     if ('over' in m) $('panel').classList.toggle('over', !!m.over);
+    if ('size' in m) $('panel').style.setProperty('--s', m.size);
+    if (m.nogame) { $('road').hidden = true; $('home').hidden = false; }
     if (m.title) { $('title').textContent = m.title; $('sub').textContent = m.sub ?? ''; }
     if (m.loaded) { framed = true; begin(); }
     if (m.board) {
@@ -83,6 +86,7 @@
     }
   });
 
+  $('home').onclick = () => location.assign('/maps');
   const back = () => document.dispatchEvent(new CustomEvent('svb-start'));
   $('start').onclick = e => { back(); e.currentTarget.blur(); };
   $('quit').onclick = () => { $('ask').hidden = false; $('stay').focus(); };
@@ -96,7 +100,7 @@
   window.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || !$('ask').hidden) return;
     if (e.code === 'Space' && !shadow.activeElement) { e.preventDefault(); e.stopImmediatePropagation(); say('go'); }
-    else if (e.code === 'KeyR' && rules === '90') back();
+    else if (e.code === 'KeyR') back();
   }, true);
 
   // No moving, turning or zooming: an invisible sheet catches the mouse.
