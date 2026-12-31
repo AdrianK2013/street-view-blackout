@@ -251,3 +251,15 @@ What I can do is make audio with code:
 - **As files:** I can write a program that composes music note by note and save it as a real audio file (WAV). It would sound like synth or retro game music, not like a studio track.
 
 For the game, that second option could give you a much fuller soundtrack than the simple loop that's in there now: proper melodies, bass, drums, and a few different tracks. Want me to compose a few and add them?
+
+🔵 **You:** then use ncs ill just make the game free
+
+🟠 **Claude:** Making it free doesn't settle it, so I haven't added NCS tracks yet. I checked NCS's own usage policy: the free use is for videos and streams, and "using NCS music in a game" is on their list of things that may need a licence. It doesn't say free games are treated differently.
+
+The good news is the policy also says NCS works with game developers of all sizes, and there's a form for exactly this:
+
+1. Go to **ncs.io/licensing** and describe the project: a free browser extension game, which tracks you want, and that the music would be bundled inside it.
+2. They'll tell you whether you need a licence and on what terms. Since you'd be agreeing to something, do this with a parent.
+3. If they say yes, send me the track files and the credit lines they ask for. I'll add them with a track picker and a credits screen.
+
+Until then, I can compose a fuller original soundtrack with code (melody, bass and drums, a few different tracks) so the game isn't stuck with the simple loop. Want me to do that in the meantime?
