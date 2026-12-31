@@ -1,48 +1,105 @@
-// Puts the guess map and the scoreboard on the page. Only runs on rounds the extension started.
+// Draws the game over the page: loading cover, scoreboard, buttons and the guess map. Only on rounds the extension started.
 (() => {
   if (window.top !== window) return;
   const api = globalThis.browser ?? chrome;
+  const rules = location.pathname.match(/@0,0,3a,(90|89|88)y,/)?.[1]; if (!rules) return;
+  const origin = api.runtime.getURL('').slice(0, -1);
   const host = document.createElement('div');
   const shadow = host.attachShadow({ mode: 'closed' });
   shadow.innerHTML = `<style>
     :host { all: initial !important; position: fixed !important; inset: 0 !important; z-index: 2147483647 !important; pointer-events: none !important; }
-    #panel { position: absolute; left: 16px; bottom: 20px; width: min(300px, 45vw); height: 210px; border-radius: 12px; overflow: hidden;
-      box-shadow: 0 2px 14px #0007; background: #111; pointer-events: auto; transition: width .18s .35s, height .18s .35s; }
-    #panel.over { width: min(620px, calc(100vw - 90px)); height: min(460px, 62vh); transition-delay: 0s; }
-    #panel.full { left: 0; bottom: 0; width: 100vw; height: 100vh; border-radius: 0; transition: none; }
-    iframe { width: 100%; height: 100%; border: 0; display: block; }
-    #hud { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); display: flex; align-items: stretch; border-radius: 12px; overflow: hidden;
-      background: #f3c623; color: #111; box-shadow: 0 2px 14px #0007; font: 600 17px/1.2 system-ui, sans-serif; pointer-events: auto; font-variant-numeric: tabular-nums; }
-    #hud > * { padding: 8px 16px; display: flex; flex-direction: column; justify-content: center; }
-    small { font-size: 12px; font-weight: 500; }
-    #time.low { background: #111; color: #fff; }
-    button { all: unset; box-sizing: border-box; background: #111; color: #fff; cursor: pointer; padding: 8px 16px; font-size: 14px; }
-    button:focus-visible { outline: 3px solid #fff; outline-offset: -5px; }
+    * { box-sizing: border-box; font-family: system-ui, sans-serif; }
     [hidden] { display: none !important; }
-    @media (max-width: 560px) { #hud { top: 72px; font-size: 14px; } #hud > * { padding: 6px 10px; } }
-    @media (prefers-reduced-motion: reduce) { #panel { transition: none; } }
+    #shield { position: absolute; inset: 0; pointer-events: auto; }
+    #panel { position: absolute; right: 16px; bottom: 30px; width: min(290px, 48vw); height: 230px; border-radius: 12px; overflow: hidden;
+      box-shadow: 0 3px 18px #0008; background: #111; pointer-events: auto; opacity: .88; transition: width .16s .3s, height .16s .3s, opacity .16s .3s; }
+    #panel.over { width: min(680px, calc(100vw - 90px)); height: min(520px, 70vh); opacity: 1; transition-delay: 0s; }
+    #panel.full { right: 0; bottom: 0; width: 100vw; height: 100vh; border-radius: 0; opacity: 1; transition: none; }
+    iframe { width: 100%; height: 100%; border: 0; display: block; }
+    .chip { position: absolute; background: #f3c623; color: #111; border-radius: 12px; box-shadow: 0 2px 14px #0006; pointer-events: auto; font-variant-numeric: tabular-nums; }
+    #board { top: 16px; right: 16px; display: flex; overflow: hidden; }
+    #board div { padding: 8px 16px; font-size: 20px; font-weight: 750; line-height: 1.15; }
+    #board small { display: block; font-size: 12px; font-weight: 500; }
+    #time { top: 16px; left: 50%; transform: translateX(-50%); padding: 8px 22px; font-size: 26px; font-weight: 800; }
+    #time.low { background: #e0245e; color: #fff; }
+    button { all: unset; box-sizing: border-box; font: 650 15px/1 system-ui, sans-serif; cursor: pointer; }
+    button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+    #quit { top: 16px; left: 16px; padding: 12px 18px; background: #111c; color: #fff; }
+    #start { left: 16px; bottom: 12px; padding: 11px 14px; display: flex; align-items: center; gap: 8px; }
+    #start svg { width: 15px; height: 15px; }
+    #cover, #ask { position: absolute; inset: 0; pointer-events: auto; display: grid; place-content: center; justify-items: center; text-align: center; gap: 10px; color: #111; }
+    #cover { background: #f3c623; transition: opacity .3s; }
+    #cover.gone { opacity: 0; pointer-events: none; }
+    #cover b { font-size: clamp(40px, 9vw, 92px); font-weight: 850; line-height: 1; letter-spacing: -.02em; }
+    #cover span { font-size: 18px; font-weight: 550; }
+    #road { width: 180px; height: 8px; margin-top: 14px; border-radius: 4px; background: repeating-linear-gradient(90deg, #111 0 28px, #0000 28px 46px); animation: drive .5s linear infinite; }
+    @keyframes drive { to { background-position-x: -46px; } }
+    #ask { background: #000a; }
+    #ask > div { background: #f3c623; border-radius: 16px; padding: 26px 28px; display: grid; gap: 18px; font-size: 20px; font-weight: 700; }
+    #ask p { margin: 0; display: flex; gap: 10px; justify-content: center; }
+    #ask button { padding: 13px 18px; border-radius: 10px; background: #111; color: #fff; }
+    #ask button.plain { background: none; color: #111; box-shadow: inset 0 0 0 2px #111; }
+    @media (max-width: 620px) { #time { top: 76px; } #board div { padding: 7px 11px; font-size: 16px; } }
+    @media (prefers-reduced-motion: reduce) { #panel, #cover { transition: none; } #road { animation: none; } }
   </style>
-  <div id="hud" hidden><div><small>Round</small><span id="round"></span></div><div><small>Score</small><span id="score"></span></div>
-    <div id="time" hidden><small>Time</small><span id="left"></span></div><button id="start" title="Go back to where this round started">Back to start</button></div>
-  <div id="panel"></div>`;
+  <div id="shield" hidden></div>
+  <div id="ui" hidden>
+    <button id="quit" class="chip">Quit</button>
+    <div id="time" class="chip" role="timer" hidden></div>
+    <div id="board" class="chip"></div>
+    <button id="start" class="chip" title="Go back to where this round started (R)" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 15V2h9l-2 3.5L12 9H4.5v6z" fill="currentColor"/></svg>Back to start</button>
+  </div>
+  <div id="panel"></div>
+  <div id="cover"><b id="title"></b><span id="sub"></span><div id="road"></div></div>
+  <div id="ask" hidden><div role="dialog" aria-label="Quit the game?">Quit this game?<p><button id="stay" class="plain">Keep playing</button><button id="leave">Quit</button></p></div></div>`;
   const $ = id => shadow.getElementById(id);
   const frame = document.createElement('iframe');
   frame.src = api.runtime.getURL('guess.html');
   frame.title = 'Guess map';
   $('panel').append(frame);
-  $('start').onclick = () => api.runtime.sendMessage({ start: true });
+  const say = m => frame.contentWindow?.postMessage({ svb: m }, origin);
 
   // The map frame runs the round and says what to show out here.
+  let framed = false, photo = false;
+  const begin = () => {
+    if (!framed || !photo) return;
+    $('cover').classList.add('gone'); say('begin');
+  };
+  document.addEventListener('svb-ready', () => { photo = true; begin(); });
+  const text = (tag, s) => { const e = document.createElement(tag); e.textContent = s; return e; };
   window.addEventListener('message', e => {
     const m = e.source === frame.contentWindow && e.data?.svb; if (!m) return;
     if ('over' in m) $('panel').classList.toggle('over', !!m.over);
-    if ('full' in m) { $('panel').classList.toggle('full', !!m.full); $('hud').hidden = !!m.full; }
-    if ('round' in m) { $('hud').hidden = false; $('round').textContent = m.round; $('score').textContent = m.score; $('start').hidden = !m.move; }
+    if (m.title) { $('title').textContent = m.title; $('sub').textContent = m.sub ?? ''; }
+    if (m.loaded) { framed = true; begin(); }
+    if (m.board) {
+      $('ui').hidden = false; $('start').hidden = rules !== '90';
+      $('board').replaceChildren(...m.board.map(([k, v]) => { const d = document.createElement('div'); d.append(text('small', k), v); return d; }));
+    }
+    if ('full' in m) { $('panel').classList.toggle('full', !!m.full); $('ui').hidden = !!m.full; if (m.full) $('cover').classList.add('gone'); }
     if ('left' in m) {
       $('time').hidden = m.left == null;
-      if (m.left != null) { $('left').textContent = `${Math.floor(m.left / 60)}:${String(m.left % 60).padStart(2, '0')}`; $('time').classList.toggle('low', m.left <= 10); }
+      if (m.left != null) { $('time').textContent = `${Math.floor(m.left / 60)}:${String(m.left % 60).padStart(2, '0')}`; $('time').classList.toggle('low', m.left <= 10); }
     }
   });
-  const add = () => { if (document.body && !host.isConnected) document.documentElement.append(host); };
+
+  const back = () => document.dispatchEvent(new CustomEvent('svb-start'));
+  $('start').onclick = e => { back(); e.currentTarget.blur(); };
+  $('quit').onclick = () => { $('ask').hidden = false; $('stay').focus(); };
+  $('stay').onclick = () => { $('ask').hidden = true; };
+  $('leave').onclick = () => api.runtime.sendMessage({ leave: true });
+  window.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || !$('ask').hidden) return;
+    if (e.code === 'Space' && !shadow.activeElement) { e.preventDefault(); e.stopImmediatePropagation(); say('go'); }
+    else if (e.code === 'KeyR' && rules === '90') back();
+  }, true);
+
+  // No moving, turning or zooming: an invisible sheet catches the mouse.
+  if (rules === '88') {
+    $('shield').hidden = false;
+    for (const t of ['pointerdown', 'pointermove', 'pointerup', 'mousedown', 'mousemove', 'mouseup', 'click', 'dblclick', 'wheel', 'touchstart', 'touchmove'])
+      $('shield').addEventListener(t, e => { e.stopPropagation(); e.preventDefault(); }, { passive: false });
+  }
+  const add = () => { if (!host.isConnected) document.documentElement.append(host); };
   add(); document.addEventListener('DOMContentLoaded', add);
 })();

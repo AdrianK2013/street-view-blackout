@@ -4,6 +4,7 @@ const tell = svb => parent.postMessage({ svb }, 'https://www.google.com');
 const ask = m => api.runtime.sendMessage(m).catch(e => ({ why: String(e?.message ?? e) }));
 const num = n => n.toLocaleString('en');
 const distance = m => m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toLocaleString('en', { maximumFractionDigits: m < 1e5 ? 1 : 0 })} km`;
+const country = code => code ? `${Geo.flag(code)} ${Geo.name(code)}`.trim() : 'Unknown country';
 
 maplibregl.setWorkerUrl(api.runtime.getURL('maplibre/maplibre-gl-csp-worker.js'));
 const map = new maplibregl.Map({
@@ -11,40 +12,66 @@ const map = new maplibregl.Map({
   dragRotate: false, pitchWithRotate: false, touchPitch: false, maxZoom: 19, attributionControl: { compact: true }
 });
 map.touchZoomRotate.disableRotation();
+map.keyboard.disable();
 map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
 new ResizeObserver(() => map.resize()).observe($('map'));
+const styled = new Promise(done => map.isStyleLoaded() ? done() : map.once('load', done));
 
 const dot = (kind, at, { draggable = false, label = '' } = {}) => {
   const element = document.createElement('div');
-  element.className = 'pin ' + kind; element.textContent = label;
+  element.className = 'dot ' + kind; element.textContent = label;
   element.title = kind === 'mine' ? 'Your guess' : 'The answer';
   return new maplibregl.Marker({ element, draggable }).setLngLat(at).addTo(map);
 };
 
+// ---- Country colours, for streaks
+const paint = async (id, code, color) => {
+  await Promise.all([styled, Geo.load()]);
+  if (!map.getSource('countries')) map.addSource('countries', { type: 'geojson', data: { type: 'FeatureCollection',
+    features: Geo.list.map(c => ({ type: 'Feature', properties: { c: c.c }, geometry: { type: 'MultiPolygon', coordinates: c.p } })) } });
+  if (!map.getLayer(id)) {
+    map.addLayer({ id, type: 'fill', source: 'countries', paint: { 'fill-color': color, 'fill-opacity': 0.45 } });
+    map.addLayer({ id: id + '-line', type: 'line', source: 'countries', paint: { 'line-color': color, 'line-width': 2 } });
+  }
+  for (const l of [id, id + '-line']) map.setFilter(l, ['==', ['get', 'c'], code ?? '']);
+};
+
 // ---- Guessing
-let pin = null, playing = false, clock = 0;
-map.on('click', e => {
+let pin = null, picked = null, playing = false, streak = false, clock = 0;
+map.on('click', async e => {
   if (!playing) return;
-  if (pin) return pin.setLngLat(e.lngLat);
-  pin = dot('mine', e.lngLat, { draggable: true });
+  if (streak) {
+    await Geo.load();
+    const p = e.lngLat.wrap(), code = Geo.at(p.lat, p.lng, 0.2);
+    if (!playing || !code) return;
+    picked = code; paint('mine', code, '#111');
+    $('guess').textContent = `Guess ${Geo.name(code)}`;
+  } else if (pin) pin.setLngLat(e.lngLat);
+  else { pin = dot('mine', e.lngLat, { draggable: true }); $('guess').textContent = 'Guess'; }
   $('guess').disabled = false;
-  $('text').textContent = 'Drag it or click again to move it';
 });
 const submit = async () => {
   if (!playing) return;
-  playing = false; clearInterval(clock); $('guess').disabled = true;
+  playing = false; clearInterval(clock); $('guess').disabled = true; $('guess').textContent = 'Checking…';
   const at = pin?.getLngLat().wrap();
-  const s = await ask({ guess: at ? [at.lat, at.lng] : 'none' });
-  if (s?.result) finish(s); else $('text').textContent = "This round's answer got lost.";
+  const s = await ask({ guess: at ? [at.lat, at.lng] : 'none', country: picked });
+  if (s?.result) finish(s); else $('guess').textContent = "This round's answer got lost";
 };
 $('guess').onclick = submit;
 
 // ---- Results
-const show = rounds => {
+const open = () => {
   document.body.classList.remove('playing');
-  $('bar').hidden = true; $('end').hidden = false;
+  $('guess').hidden = $('pin').hidden = true; $('end').hidden = false;
   tell({ full: true });
-  pin?.remove(); pin = null;
+  document.querySelectorAll('.dot').forEach(d => d.remove()); pin = null;
+};
+const fit = (box, maxZoom) => {
+  const now = () => { map.resize(); map.fitBounds(box, { padding: 60, maxZoom, animate: false }); };
+  now(); setTimeout(now, 150); setTimeout(now, 600);
+};
+const show = async rounds => {
+  open();
   const lines = [], box = new maplibregl.LngLatBounds();
   rounds.forEach((r, i) => {
     let [lat, lng] = r.at; const label = rounds.length > 1 ? String(i + 1) : '';
@@ -57,63 +84,102 @@ const show = rounds => {
     }
     dot('answer', [lng, lat], { label }); box.extend([lng, lat]);
   });
-  const draw = () => {
-    if (map.getSource('lines')) return;
-    map.addSource('lines', { type: 'geojson', data: { type: 'MultiLineString', coordinates: lines } });
-    map.addLayer({ id: 'lines', type: 'line', source: 'lines', paint: { 'line-color': '#111', 'line-width': 3, 'line-dasharray': [2, 2] } });
-  };
-  if (lines.length) map.isStyleLoaded() ? draw() : map.once('idle', draw);
-  const fit = () => { map.resize(); map.fitBounds(box, { padding: 60, maxZoom: rounds[0].pin ? 15 : 5, animate: false }); };
-  fit(); setTimeout(fit, 150); setTimeout(fit, 600);
+  fit(box, rounds.length === 1 && rounds[0].pin ? 14 : 5);
+  await styled;
+  const data = { type: 'MultiLineString', coordinates: lines };
+  if (map.getSource('lines')) return map.getSource('lines').setData(data);
+  map.addSource('lines', { type: 'geojson', data });
+  map.addLayer({ id: 'lines', type: 'line', source: 'lines', paint: { 'line-color': '#111', 'line-width': 3, 'line-dasharray': [2, 2] } });
 };
-const clear = () => { document.querySelectorAll('.pin').forEach(p => p.remove()); if (map.getLayer('lines')) { map.removeLayer('lines'); map.removeSource('lines'); } };
 const fill = part => { $('fill').style.width = '0'; setTimeout(() => $('fill').style.width = part * 100 + '%', 60); };
+const record = s => s.record ? 'New best score!' : s.best ? `Your best: ${num(s.best)}` : '';
+const ended = () => { $('next').hidden = true; $('leave').hidden = $('again').hidden = false; $('again').focus(); };
 
 let round = 1;
-const finish = s => {
+const finish = async s => {
   round = s.round;
-  show([s.result]); fill(s.result.points / s.max);
-  $('big').textContent = `${num(s.result.points)} points`;
-  $('line').textContent = (s.result.pin ? `You were ${distance(s.result.metres)} away.` : 'You ran out of time.') + ` Total: ${num(s.score)}`;
-  $('next').textContent = s.round < s.of ? 'Next round' : 'See your results';
+  $('place').textContent = country(s.result.country);
+  if (s.mode === 'streak') {
+    open(); $('meter').hidden = true;
+    const box = new maplibregl.LngLatBounds(), { right } = s.result;
+    dot('answer', [s.result.at[1], s.result.at[0]]); box.extend([s.result.at[1], s.result.at[0]]);
+    fit(box, 3.5);
+    if (s.result.picked && !right) paint('mine', s.result.picked, '#111'); else if (map.getLayer('mine')) paint('mine', null, '#111');
+    paint('answer', s.result.shape, '#e0245e');
+    $('big').textContent = right ? `Streak: ${s.score}` : 'Streak over';
+    $('line').textContent = right ? 'Correct!' : (s.result.picked ? `You guessed ${Geo.name(s.result.picked)}.` : 'You ran out of time.') +
+      ` You got ${s.score} in a row. ${record(s)}`;
+    if (!right) return ended();
+    $('next').textContent = 'Keep going';
+  } else {
+    show([s.result]); fill(s.result.points / s.max);
+    $('big').textContent = `${num(s.result.points)} points`;
+    $('line').textContent = s.result.pin ? `You were ${distance(s.result.metres)} away.` : 'You ran out of time.';
+    $('next').textContent = s.round < s.of ? 'Next round' : 'See your results';
+  }
   $('next').focus();
 };
 const summary = s => {
-  clear(); show(s.summary); fill(s.score / (s.max * s.of));
+  show(s.summary); fill(s.score / (s.max * s.of));
+  $('place').textContent = record(s);
   $('big').textContent = `${num(s.score)} / ${num(s.max * s.of)}`;
   $('line').textContent = 'Click a round to see the place.';
   $('list').replaceChildren(...s.summary.map((r, i) => {
     const li = document.createElement('li'), b = document.createElement('button'), pts = document.createElement('b');
     b.className = 'plain'; pts.textContent = num(r.points);
-    b.append(`Round ${i + 1}`, pts, r.pin ? distance(r.metres) : 'No guess');
+    b.append(country(r.country), pts, r.pin ? distance(r.metres) : 'No guess');
     b.onclick = () => ask({ show: i + 1 }); li.append(b); return li;
   }));
-  $('show').hidden = $('next').hidden = true; $('leave').hidden = $('again').hidden = false;
-  $('again').focus();
+  $('show').hidden = true; ended();
 };
 $('show').onclick = () => ask({ show: round });
 $('leave').onclick = () => ask({ leave: true });
 for (const id of ['next', 'again']) $(id).onclick = async () => {
-  $(id).disabled = true; const before = $('line').textContent;
-  $('line').textContent = 'Finding a random spot…';
+  if ($(id).disabled) return;
+  $(id).disabled = true; $('line').textContent = 'Finding a random spot…';
   const s = await ask({ [id]: true });
   if (s?.summary) summary(s);
   else if (!s?.ok) { $(id).disabled = false; $('line').textContent = `Couldn't find a spot (${s?.why ?? 'no answer'}). Try again.`; }
 };
 
-// ---- Mouse over the panel makes it grow
-for (const [event, over] of [['pointerenter', true], ['pointerdown', true], ['pointerleave', false]])
-  document.documentElement.addEventListener(event, e => { if (over || e.pointerType === 'mouse') tell({ over }); });
+// ---- Size of the panel, and the space bar
+const keep = on => { $('pin').setAttribute('aria-pressed', on); api.storage.local.set({ keep: on }); if (on) tell({ over: true }); };
+$('pin').onclick = () => keep($('pin').getAttribute('aria-pressed') !== 'true');
+const grow = over => { if (over || $('pin').getAttribute('aria-pressed') !== 'true') tell({ over }); };
+document.documentElement.addEventListener('pointerenter', () => grow(true));
+document.documentElement.addEventListener('pointerdown', () => grow(true));
+document.documentElement.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') grow(false); });
+const space = () => { if (playing) { if (pin || picked) submit(); } else for (const id of ['next', 'again']) if (!$('end').hidden && !$(id).hidden) return $(id).click(); };
+addEventListener('keydown', e => { if (e.code === 'Space' && e.target.tagName !== 'BUTTON' && !e.repeat) { e.preventDefault(); space(); } });
 
-(async () => {
-  const s = await ask({ state: true });
-  if (!s?.round) { $('text').textContent = 'No game here. Click the extension to start one.'; return; }
-  if (s.summary) return summary(s);
-  if (s.result) return finish(s);
+// ---- Start of the round
+const begin = async () => {
+  const s = await ask({ begin: true });
+  if (playing || !s?.round || s.result) return;
   playing = true;
-  tell({ round: `${s.round} / ${s.of}`, score: num(s.score), move: s.move, left: null });
   if (s.left == null) return;
   const end = Date.now() + s.left;
   const tick = () => { const left = Math.max(0, Math.ceil((end - Date.now()) / 1000)); tell({ left }); if (!left) submit(); };
-  tick(); clock = setInterval(tick, 250);
+  tick(); clock = setInterval(tick, 200);
+};
+addEventListener('message', e => {
+  if (e.source !== parent) return;
+  if (e.data?.svb === 'begin') begin(); else if (e.data?.svb === 'go') space();
+});
+(async () => {
+  const s = await ask({ peek: true });
+  if (!s?.round) {
+    tell({ title: 'No game here', sub: 'Click the extension to start one.' }); Updates.check(); return;
+  }
+  streak = s.mode === 'streak';
+  if (streak) { $('guess').textContent = 'Click a country'; Geo.load(); }
+  if (s.summary) return summary(s);
+  if (s.result) return finish(s);
+  if ((await api.storage.local.get('keep')).keep) keep(true);
+  tell({
+    title: streak ? `Streak: ${s.score}` : `Round ${s.round}`,
+    sub: { moving: 'Look around. You can move.', still: 'No moving. You can turn and zoom.', nmpz: 'No moving, turning or zooming.' }[s.moves],
+    board: streak ? [['Streak', num(s.score)], ['Best', num(s.best)]] : [['Round', `${s.round} / ${s.of}`], ['Score', num(s.score)]],
+    left: null, loaded: true
+  });
 })();

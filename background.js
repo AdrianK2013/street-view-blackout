@@ -1,104 +1,128 @@
 // Runs the game. Finds random Street Views, keeps the answers and works out the points.
 // The page only ever gets a photo's ID; the answer leaves here once a guess is in.
+if (typeof Geo === 'undefined') importScripts('geo.js');
 const api = globalThis.browser ?? chrome;
 const SITE = 'https://www.google.com', ROUNDS = 5, MAX = 5000;
+const FOV = { moving: 90, still: 89, nmpz: 88 };       // how the page knows the rules
 
 // ---- Random spots
-const point = () => {
-  const lo = Math.sin(-56 * Math.PI / 180), hi = Math.sin(72 * Math.PI / 180);
-  return [Math.asin(lo + Math.random() * (hi - lo)) * 180 / Math.PI, Math.random() * 360 - 180];
-};
-const look = async (type, radius) => {
-  const [lat, lng] = point();
+const look = async (type, [lat, lng], radius) => {
   const pb = `!1m4!1smaps_sv.tactile!11m2!2m1!1b1!2m4!1m2!3d${lat.toFixed(5)}!4d${lng.toFixed(5)}!2d${radius}` +
     `!3m13!1m2!1m1!1e2!2m2!1sen!2sus!9m1!1e2!11m4!1m3!1e${type}!2b1!3e2!4m4!1e1!1e2!1e3!1e4`;
   const res = await fetch(`${SITE}/maps/photometa/si/v1?authuser=0&hl=en&gl=us&pb=${pb}`);
   if (!res.ok) throw new Error('Google said ' + res.status);
   const p = JSON.parse((await res.text()).replace(/^\)\]\}'\s*/, ''))[1];
-  const at = p?.[5]?.[0]?.[1]?.[0]?.slice(2, 4);
-  return p?.[1]?.[1] && p[1][0] === type && at?.length === 2 ? { type, id: p[1][1], size: p[2]?.[2], at } : null;
+  const place = p?.[5]?.[0]?.[1], at = place?.[0]?.slice(2, 4);
+  if (!p?.[1]?.[1] || p[1][0] !== type || at?.length !== 2) return null;
+  if (type === 2 && p[6]?.[5]?.[2] !== 'launch') return null;       // only Google's cars, not museums and footpaths
+  const shape = Geo.list.some(c => c.c === place[4]) ? place[4] : Geo.at(...at);
+  return { type, id: p[1][1], size: p[2]?.[2], at, country: place[4] || shape, shape };
 };
-const find = async kinds => {
+const pickCountry = (list, weight) => {
+  let n = Math.random() * list.reduce((s, c) => s + weight(c), 0);
+  return list.find(c => (n -= weight(c)) <= 0) ?? list[0];
+};
+const find = async ({ kinds, rounds = [] }) => {
+  await Geo.load();
   const type = kinds[Math.floor(Math.random() * kinds.length)] === 'unofficial' ? 10 : 2;
-  let error = null;
-  for (let n = 0; n < 12; n++) {
-    const all = await Promise.allSettled(Array.from({ length: 8 }, () => look(type, 50000 + n * 15000)));
-    const hits = all.filter(r => r.status === 'fulfilled' && r.value).map(r => r.value);
+  const recent = rounds.slice(-5).map(r => r.hit.shape);
+  const list = Geo.list.filter(c => (type === 10 ? c.c !== 'AQ' : c.w) && !recent.includes(c.c));
+  let error = null, failed = 0;
+  for (let n = 0; n < 16; n++) {
+    const country = pickCountry(list, c => type === 10 ? 300 + Math.sqrt(c.a) : c.w);
+    const radius = Math.round(Math.min(50000, Math.max(3000, Math.sqrt(country.a) * 40)));
+    const all = await Promise.allSettled(Array.from({ length: 8 }, () => look(type, Geo.inside(country), radius)));
+    const hits = all.filter(r => r.status === 'fulfilled' && r.value?.shape).map(r => r.value);
     if (hits.length) return { ...hits[Math.floor(Math.random() * hits.length)], heading: Math.floor(Math.random() * 360) };
-    if (all.every(r => r.status === 'rejected')) { error = all[0].reason; break; }
+    if (all.every(r => r.status === 'rejected')) { error = all[0].reason; if (++failed > 1) break; }
   }
   throw error ?? new Error('no spot found');
 };
-// Position 0,0 marks a round. A 75 degree view marks a no-moving round.
-const link = ({ type, id, size, heading }, { at = [0, 0], move = true } = {}) => {
+// Position 0,0 marks a round, so the page never sees the real one.
+const link = ({ type, id, size, heading }, { at = [0, 0], moves = 'moving' } = {}) => {
   const s = Array.isArray(size) ? `!7i${size[1]}!8i${size[0]}` : '';
-  return `${SITE}/maps/@${at.join()},3a,${move ? 90 : 75}y,${heading}h,90t/data=!3m${s ? 6 : 4}!1e1!3m${s ? 4 : 2}` +
+  return `${SITE}/maps/@${at.join()},3a,${FOV[moves]}y,${heading}h,90t/data=!3m${s ? 6 : 4}!1e1!3m${s ? 4 : 2}` +
     `!1s${encodeURIComponent(id)}!2e${type === 10 ? 10 : 0}${s}`;
 };
 
-// ---- Points
+// ---- Points: 5,000 for the right spot, about half at 1,000 km
 const metres = ([a, b], [c, d]) => {
   const r = Math.PI / 180, h = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2;
   return 12742000 * Math.asin(Math.min(1, Math.sqrt(h)));
 };
-const points = m => m < 50 ? MAX : Math.round(MAX * Math.exp(-m / 2e6));
+const points = m => m < 150 ? MAX : Math.round(MAX * Math.exp(-m / 1491700));
 
 // ---- One game per tab
 const key = id => 'game-' + id;
 const load = async id => (await api.storage.session.get(key(id)))[key(id)];
 const save = (id, game) => api.storage.session.set({ [key(id)]: game });
-const now = game => game.rounds.at(-1);
+const last = game => game.rounds.at(-1);
+const total = game => game.mode === 'streak' ? game.rounds.filter(x => x.result?.right).length : game.rounds.reduce((s, x) => s + (x.result?.points ?? 0), 0);
+const bestKey = g => `best-${g.mode}-${g.moves}-${g.time}`;
+const answer = r => ({ ...r.result, at: r.hit.at, shape: r.hit.shape, country: r.hit.country });
 
-const view = game => {
-  const r = now(game);
+const view = async game => {
+  const r = last(game);
   return {
-    round: game.rounds.length, of: ROUNDS, max: MAX, move: game.move, left: r.deadline ? r.deadline - Date.now() : null,
-    score: game.rounds.reduce((s, x) => s + (x.result?.points ?? 0), 0),
-    result: r.result && { ...r.result, at: r.hit.at },
-    summary: game.over ? game.rounds.map(x => ({ ...x.result, at: x.hit.at })) : null
+    mode: game.mode, moves: game.moves, round: game.rounds.length, of: ROUNDS, max: MAX, score: total(game),
+    left: r.deadline ? r.deadline - Date.now() : null, over: game.over, record: !!game.record,
+    best: (await api.storage.local.get(bestKey(game)))[bestKey(game)] ?? 0,
+    result: r.result && answer(r),
+    summary: game.over && game.mode === 'classic' ? game.rounds.map(answer) : null
   };
 };
+const finish = async game => {
+  if (game.over) return;
+  game.over = true;
+  const k = bestKey(game), best = (await api.storage.local.get(k))[k] ?? 0;
+  if (total(game) > best) { game.record = true; await api.storage.local.set({ [k]: total(game) }); }
+};
+// The next spot is looked up while the player reads the result.
+const ahead = {};
+const nextHit = async (id, game) => { const hit = await ahead[id]; delete ahead[id]; return hit ?? find(game); };
+
 const play = async (msg, sender) => {
-  const { kinds, time, move } = msg.play, hit = await find(kinds);
-  const game = { kinds, time, move, over: false, rounds: [{ hit }] };
+  const { mode = 'classic', kinds, time = 0, moves = 'moving' } = msg.play;
   const inGame = sender.url?.includes('/guess.html');
+  const game = { mode, kinds, time, moves, over: false, rounds: [] };
+  const hit = inGame ? await nextHit(sender.tab.id, game) : await find(game);
+  game.rounds.push({ hit });
   let tab = inGame ? sender.tab : (await api.tabs.query({ active: true, lastFocusedWindow: true }))[0];
   // tab.url is only readable on www.google.com, so any other tab is left alone.
   if (!inGame && !tab?.url?.startsWith(SITE + '/maps')) tab = await api.tabs.create({ url: 'about:blank' });
   await save(tab.id, game);
-  await api.tabs.update(tab.id, { url: link(hit, { move }) });
+  await api.tabs.update(tab.id, { url: link(hit, game) });
   return { ok: true };
 };
 const actions = {
   play,
-  state: async (_m, id) => {
+  peek: async (_m, id) => { const game = await load(id); return game ? view(game) : {}; },
+  begin: async (_m, id) => {                 // the photo is on screen: start the clock, once
     const game = await load(id); if (!game) return {};
-    const r = now(game);
-    if (game.time && !r.deadline && !r.result) { r.deadline = Date.now() + game.time * 1000; await save(id, game); }  // survives a refresh
+    const r = last(game);
+    if (game.time && !r.deadline && !r.result) { r.deadline = Date.now() + game.time * 1000; await save(id, game); }
     return view(game);
   },
   guess: async (msg, id) => {
     const game = await load(id); if (!game) return {};
-    const r = now(game);
+    const r = last(game);
     if (!r.result) {
       const late = r.deadline && Date.now() > r.deadline + 3000;
       const pin = !late && Array.isArray(msg.guess) ? msg.guess : null, m = pin && metres(pin, r.hit.at);
-      r.result = { pin, metres: m, points: pin ? points(m) : 0 };
+      const picked = !late && msg.country || null;
+      r.result = { pin, metres: m, points: pin ? points(m) : 0, picked, right: !!picked && picked === r.hit.shape };
+      if (game.mode === 'streak' && !r.result.right) await finish(game);
       await save(id, game);
+      if (game.mode === 'streak' || game.rounds.length < ROUNDS) ahead[id] = find(game).catch(() => null);
     }
     return view(game);
   },
   next: async (_m, id) => {
-    const game = await load(id); if (!game || !now(game).result) return {};
-    if (game.rounds.length >= ROUNDS) { game.over = true; await save(id, game); return view(game); }
-    const hit = await find(game.kinds);
+    let game = await load(id); if (!game || !last(game).result || game.over) return game ? view(game) : {};
+    if (game.mode === 'classic' && game.rounds.length >= ROUNDS) { await finish(game); await save(id, game); return view(game); }
+    const hit = await nextHit(id, game);
     game.rounds.push({ hit }); await save(id, game);
-    await api.tabs.update(id, { url: link(hit, { move: game.move }) });
-    return { ok: true };
-  },
-  start: async (_m, id) => {
-    const game = await load(id);
-    if (game) await api.tabs.update(id, { url: link(now(game).hit, { move: game.move }) });
+    await api.tabs.update(id, { url: link(hit, game) });
     return { ok: true };
   },
   show: async (msg, id) => {                 // only spots that have been guessed
@@ -111,6 +135,7 @@ const actions = {
     return play({ play: game }, sender);
   },
   leave: async (_m, id) => {
+    delete ahead[id];
     await api.storage.session.remove(key(id));
     await api.tabs.update(id, { url: SITE + '/maps' });
     return { ok: true };
@@ -123,4 +148,4 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
   run.then(reply, e => reply({ ok: false, why: String(e?.message ?? e) }));
   return true;
 });
-api.tabs.onRemoved.addListener(id => api.storage.session.remove(key(id)));
+api.tabs.onRemoved.addListener(id => { delete ahead[id]; api.storage.session.remove(key(id)); });

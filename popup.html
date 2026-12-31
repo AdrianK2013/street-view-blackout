@@ -1,20 +1,27 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><title>Street View Blackout</title>
 <style>
-body{margin:0;width:250px;padding:16px;font:15px/1.4 system-ui,sans-serif;background:#f3c623;color:#111}
-fieldset{border:0;margin:0 0 14px;padding:0}legend{font-weight:700;padding:0 0 4px}
-label{display:flex;align-items:center;gap:10px;padding:5px 0;cursor:pointer}
-input{width:19px;height:19px;margin:0;accent-color:#111;cursor:pointer}
-select{font:inherit;margin-left:auto;padding:5px 8px;border:2px solid #111;border-radius:8px;background:#fff;color:#111}
-button{width:100%;font:700 17px system-ui,sans-serif;border:0;border-radius:10px;padding:12px;background:#111;color:#fff;cursor:pointer}
-button:disabled{opacity:.5}
-:focus-visible{outline:3px solid #fff;outline-offset:2px}
-p{margin:10px 0 0}p:empty{display:none}
+*{box-sizing:border-box}
+body{margin:0;width:310px;padding:18px;font:15px/1.35 system-ui,sans-serif;background:#f3c623;color:#111}
+fieldset{border:0;margin:0 0 16px;padding:0}
+legend{font-weight:750;padding:0 0 7px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+.seg label{position:relative;display:grid;place-content:center;min-height:42px;padding:6px 4px;border-radius:9px;box-shadow:inset 0 0 0 2px #111;font-weight:600;font-size:14px;line-height:1.15;text-align:center;cursor:pointer}
+.seg input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.seg label:has(:checked){background:#111;color:#fff}
+.seg label:has(:focus-visible){outline:3px solid #fff;outline-offset:1px}
+#hint{margin:7px 0 0;font-size:13px}
+#play{width:100%;font:800 18px system-ui,sans-serif;border:0;border-radius:11px;padding:15px;background:#111;color:#fff;cursor:pointer}
+#play:disabled{opacity:.55}
+#play:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#status{margin:10px 0 0}#status:empty{display:none}
 </style>
-<fieldset><legend>Street View</legend>
-<label><input type="checkbox" id="official">Official (Google)</label>
-<label><input type="checkbox" id="unofficial">Unofficial (people's photos)</label></fieldset>
-<fieldset><legend>Rules</legend>
-<label><input type="checkbox" id="move">Moving allowed</label>
-<label>Time per round <select id="time"><option value="0">No limit</option><option value="30">30 s</option><option value="60">1 min</option><option value="120">2 min</option><option value="300">5 min</option></select></label></fieldset>
-<button id="play">Play 5 rounds</button><p id="status" role="status"></p>
-<script src="popup.js"></script></html>
+<fieldset><legend>Game</legend><div class="seg">
+<label><input type="radio" name="mode" value="classic">Classic</label><label><input type="radio" name="mode" value="streak">Country streak</label></div><p id="hint"></p></fieldset>
+<fieldset><legend>Movement</legend><div class="seg">
+<label><input type="radio" name="moves" value="moving">Moving</label><label><input type="radio" name="moves" value="still">No moving</label><label><input type="radio" name="moves" value="nmpz">Frozen (NMPZ)</label></div></fieldset>
+<fieldset><legend>Time per round</legend><div class="seg">
+<label><input type="radio" name="time" value="0">None</label><label><input type="radio" name="time" value="10">10 s</label><label><input type="radio" name="time" value="30">30 s</label><label><input type="radio" name="time" value="60">1 min</label><label><input type="radio" name="time" value="120">2 min</label></div></fieldset>
+<fieldset><legend>Street View</legend><div class="seg">
+<label><input type="checkbox" name="kinds" value="official">Official</label><label><input type="checkbox" name="kinds" value="unofficial">Unofficial</label></div></fieldset>
+<button id="play">Play</button><p id="status" role="status"></p>
+<script src="updates.js"></script><script src="popup.js"></script></html>

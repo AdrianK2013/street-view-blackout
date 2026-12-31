@@ -1,19 +1,8 @@
-/* Only applies during a round the extension started (html[data-svb]).
-   Boxes are the page's own panels painted black, so they always match the panel's size. */
+/* Only during a game. blackout.js deletes Google's panels; this stops them flashing up first. */
 html[data-svb] * { user-select: none !important; -webkit-user-select: none !important; }
-html[data-svb] :is(.C5SiJf, [jsaction*="titlecard.main"], .F63Kk) {
-  background: #000 !important; border-color: #000 !important; color: transparent !important; opacity: 1 !important;
-}
-html[data-svb] :is(.C5SiJf, [jsaction*="titlecard.main"]) * { visibility: hidden !important; }
-/* Invisible but still there for the mouse, so the mini-map can grow on hover */
-html[data-svb] .F63Kk * { opacity: 0 !important; }
-/* Place-name popups */
-html[data-svb] :is(.OZ8kuc, .aPKjCe) { background: #000 !important; }
-html[data-svb] .OZ8kuc *, html[data-svb] .aPKjCe { visibility: hidden !important; }
-/* Search, share, extra photos and links would all give the place away */
-html[data-svb] :is(.Owrmqf, [jsaction*="omnibox."], [jsaction*="imageheader.share"], [jsaction*="runway.expand"], .PlF8V,
-  [jsaction*="minimap.split"], [jsaction*="fineprint."], a) { display: none !important; }
-/* Page covered while returning to the spot */
-html[data-svb="cover"] body { visibility: hidden !important; }
-html[data-svb="cover"] { background: #000 !important; }
+html[data-svb] :is(.C5SiJf, .F63Kk, .Owrmqf, .PlF8V, .OZ8kuc, [jsaction*="titlecard."], [jsaction*="minimap."], [jsaction*="omnibox."],
+  [jsaction*="imageheader."], [jsaction*="runway."], [jsaction*="fineprint."], a) { display: none !important; }
+/* Compass and zoom go to the left, because the guess map is on the right */
+html[data-svb] .TorxFf { left: 16px !important; right: auto !important; }
+html[data-svb="still"] .TorxFf { display: none !important; }
 @media print { html[data-svb] body { display: none !important; } }
