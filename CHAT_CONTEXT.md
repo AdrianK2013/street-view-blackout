@@ -280,3 +280,15 @@ A few things that will help:
 - **MP3** is best. WAV works too, but the files are big and make the extension heavy, so I'd convert them.
 - Tell me what each file is for, for example "background music", "menu", or "win sound". If you don't say, I'll treat them all as background tracks and add a way to switch between them.
 - Name them how you want them shown in the game, like `Night Drive.mp3`.
+
+🔵 **You:** @"/mnt/user-data/uploads/fe3a215c-sakuracloud_-_miffy_cafe.mp3" my friends boyfriend made this
+
+🟠 **Claude:** I got the file, but I haven't put it in the game. The file's own tags say it's an NCS release: publisher "NCS", and the note inside reads "Music provided by NoCopyrightSounds" with an ncs.io download link.
+
+So even if your friend's boyfriend is sakuracloud, the track is released through NCS, and it's the same situation as before: putting it inside a game needs NCS's okay. His say-so alone may not be enough, because NCS publishes it. If he really is the artist, that's actually a good position to be in: he can ask NCS directly, or tell you what his deal with them allows. Get the answer in writing.
+
+There's a way to have this music in the game without any of that, though:
+
+**"Add your own music" setting.** The extension ships with no music files. Each player picks audio files from their own computer in Settings, and the game plays those during rounds. Nothing gets bundled or shared, so you could load this track for yourself, and anyone else could use whatever they like.
+
+Want me to build that? I can also compose a fuller original soundtrack as the default, so the game has music out of the box.
