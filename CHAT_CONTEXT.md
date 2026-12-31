@@ -352,3 +352,18 @@ It's back at the bottom centre, shrunk to about half size.
 **One thing I did differently:** I didn't decorate the Google Maps logo itself. It's Google's trademark, so the game only shrinks it and puts the seasonal tag next to it.
 
 **Tested** in my test browser: a spot that never loads shows the new screen, the button brings a working spot, and the round then plays normally. I haven't seen it happen on a real broken Street View in your Edge, and I can't see how the fireworks look on your screen, so tell me if they need to be bigger or calmer.
+
+🔵 **You:** add a pause button and make the ui stuff on the google maps logo like wrapping and hugging the text
+
+🟠 **Claude:** Both are in version 5.7. Click the extension's icon once to update, then again to play.
+
+**Pause**
+- A **Pause** button sits next to Quit and Sound. The **P** key does the same.
+- Pausing stops the clock and shows a "Paused" screen with a **Resume** button.
+- The photo is hidden while paused. Otherwise pausing would be free extra thinking time on timed rounds.
+- If you refresh the page while paused, it stays paused with the same time left.
+
+**Logo**
+The Google Maps logo now sits inside a small dark pill that hugs it, and the holiday tag is a matching pill right beside it at the same height. The logo itself is still unchanged, only smaller.
+
+**Tested** in my test browser: the clock stayed at the same second through a 5-second pause, carried on after Resume, survived a refresh, and a guess after pausing scored normally. I checked the pill with a stand-in logo, so on real Google Maps the spacing may need a nudge. Send a screenshot if it looks off.

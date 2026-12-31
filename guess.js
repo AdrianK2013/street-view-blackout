@@ -43,6 +43,11 @@
     button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
     #quit { top: 16px; left: 16px; padding: 12px 18px; background: #111c; color: #fff; }
     #snd { top: 16px; left: 96px; padding: 12px 14px; background: #111c; color: #fff; }
+    #pause { top: 16px; left: 236px; padding: 12px 14px; background: #111c; color: #fff; }
+    #paused { position: absolute; inset: 0; pointer-events: auto; display: grid; place-content: center; justify-items: center; text-align: center; gap: 10px; background: #f3c623; color: #111; }
+    #paused b { font-size: clamp(40px, 9vw, 92px); font-weight: 850; line-height: 1; letter-spacing: -.02em; }
+    #paused span { font-size: 18px; font-weight: 550; }
+    #resume { margin-top: 12px; padding: 13px 22px; border-radius: 10px; background: #111; color: #fff; font-size: 17px; }
     #start { position: static; padding: 11px 14px; display: flex; align-items: center; gap: 8px; }
     #start svg { width: 15px; height: 15px; }
     #cover, #ask { position: absolute; inset: 0; pointer-events: auto; display: grid; place-content: center; justify-items: center; text-align: center; gap: 10px; color: #111; }
@@ -52,7 +57,7 @@
     #cover span { font-size: 18px; font-weight: 550; }
     #fx { position: absolute; inset: 0; width: 100%; height: 100%; }
     #greet { font-size: 16px !important; font-weight: 700 !important; background: #111; color: #fff; padding: 6px 14px; border-radius: 99px; margin-bottom: 6px; }
-    #season { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); padding: 4px 11px; border-radius: 99px; background: #111c; color: #fff; font: 650 12px/1.3 system-ui, sans-serif; white-space: nowrap; }
+    #season { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); padding: 0 10px; height: 20px; display: grid; place-items: center; border-radius: 99px; background: #111c; color: #fff; font: 650 12px/1.3 system-ui, sans-serif; white-space: nowrap; }
     #home, #retry { margin-top: 12px; padding: 13px 18px; border-radius: 10px; background: #111; color: #fff; }
     #road { width: 180px; height: 8px; margin-top: 14px; border-radius: 4px; background: repeating-linear-gradient(90deg, #111 0 28px, #0000 28px 46px); animation: drive .5s linear infinite; }
     @keyframes drive { to { background-position-x: -46px; } }
@@ -68,6 +73,7 @@
   <div id="ui" hidden>
     <button id="quit" class="chip">Quit</button>
     <button id="snd" class="chip" title="Change the sound (M)"></button>
+    <button id="pause" class="chip" title="Pause (P)">Pause</button>
     <div id="mid"><div id="time" class="chip" role="timer" hidden></div><div id="dial" role="img"><div id="strip"></div></div></div>
     <div id="board" class="chip"></div>
     <div id="left"><div id="nav">
@@ -77,6 +83,7 @@
     <button id="start" class="chip" title="Go back to where this round started (R)" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 15V2h9l-2 3.5L12 9H4.5v6z" fill="currentColor"/></svg>Back to start</button></div>
   </div>
   <div id="panel"></div>
+  <div id="paused" hidden><b>Paused</b><span id="pausedText"></span><button id="resume">Resume</button></div>
   <div id="season" hidden></div>
   <div id="cover"><span id="greet" hidden></span><b id="title"></b><span id="sub"></span><div id="road"></div><button id="home" hidden>Back to Google Maps</button><button id="retry" hidden>Get a new spot</button></div>
   <canvas id="fx" aria-hidden="true"></canvas>
@@ -156,6 +163,7 @@
     if ('size' in m) $('panel').style.setProperty('--s', m.size);
     if (m.sfx) fx(m.sfx);
     if (m.sfx === 'end') party(7000);
+
     if (m.nogame) { $('road').hidden = true; $('home').hidden = false; }
     if (m.title) { named = [m.title, m.sub ?? '']; if (!failed) { $('title').textContent = named[0]; $('sub').textContent = named[1]; } }
     if (m.loaded) { framed = true; begin(); }
@@ -168,6 +176,13 @@
       if (m.left !== lastLeft && m.left != null && lastLeft != null) fx(m.left === 0 ? 'timeup' : m.left <= 10 ? 'tick' : '');
       lastLeft = m.left;
       $('time').hidden = m.left == null;
+    }
+    if ('paused' in m) {
+      isPaused = !!m.paused; $('paused').hidden = !isPaused;
+      $('pausedText').textContent = 'The photo is hidden while the game is paused' + (m.left == null && $('time').hidden ? '.' : ', and the clock is stopped.');
+      if (isPaused) $('resume').focus();
+    }
+    if ('left' in m && m.left != null) {
       if (m.left != null) { $('time').textContent = `${Math.floor(m.left / 60)}:${String(m.left % 60).padStart(2, '0')}`; $('time').classList.toggle('low', m.left <= 10); }
     }
   });
@@ -246,6 +261,17 @@
   $('north').onclick = press('compass.needle'); $('in').onclick = press('zoom.onZoomInClick'); $('out').onclick = press('zoom.onZoomOutClick');
   if (rules === '88') $('nav').hidden = true;
 
+  let isPaused = false;
+  $('pause').onclick = e => { say('pause'); e.currentTarget.blur(); };
+  $('resume').onclick = () => say('resume');
+
+  // The holiday tag sits right beside the Google Maps logo, at the same height.
+  if (season) setInterval(() => {
+    const logo = document.querySelector('img[src*="mapslogo"]'), r = logo?.getBoundingClientRect(), s = $('season').style;
+    if (!r?.width) { s.left = '50%'; s.top = ''; s.bottom = '40px'; s.transform = 'translateX(-50%)'; return; }
+    s.left = Math.round(r.right + 12) + 'px'; s.top = Math.round(r.top + r.height / 2 - 10) + 'px'; s.bottom = 'auto'; s.transform = 'none';
+  }, 500);
+
   $('home').onclick = () => location.assign('/maps');
   const back = () => document.dispatchEvent(new CustomEvent('svb-start'));
   $('start').onclick = e => { back(); e.currentTarget.blur(); };
@@ -259,9 +285,11 @@
   };
   window.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || !$('ask').hidden) return;
+    if (isPaused) { if (e.code === 'KeyR' || e.code === 'KeyN') e.stopImmediatePropagation(); if (e.code !== 'KeyP') return; }
     if (e.code === 'Space' && !shadow.activeElement) { e.preventDefault(); e.stopImmediatePropagation(); say('go'); }
     else if (e.code === 'KeyR') back();
     else if (e.code === 'KeyM') cycle();
+    else if (e.code === 'KeyP') say(isPaused ? 'resume' : 'pause');
     else if (e.code === 'KeyN' && rules !== '88') press('compass.needle')();
   }, true);
 

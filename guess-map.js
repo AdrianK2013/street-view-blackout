@@ -206,15 +206,30 @@ addEventListener('keydown', e => { if (e.code === 'Space' && e.target.tagName !=
 const begin = async () => {
   const s = await ask({ begin: true });
   if (playing || !s?.round || s.result) return;
-  playing = true;
-  if (s.left == null) return;
-  const end = Date.now() + s.left;
+  if (s.paused) { paused = true; tell({ paused: true, left: s.left == null ? null : Math.ceil(s.left / 1000) }); return; }
+  playing = true; run(s.left);
+};
+const run = ms => {
+  clearInterval(clock); if (ms == null) return;
+  const end = Date.now() + ms;
   const tick = () => { const left = Math.max(0, Math.ceil((end - Date.now()) / 1000)); tell({ left }); if (!left) submit(); };
   tick(); clock = setInterval(tick, 200);
+};
+// Pause and resume. The page hides the photo while paused.
+let paused = false, switching = false;
+const pause = async on => {
+  if (switching || (on ? !playing || paused : !paused)) return;
+  switching = true;
+  const s = await ask(on ? { pause: true } : { resume: true }); switching = false;
+  if (!s?.round || s.result || s.paused !== on) return;
+  paused = on; playing = !on;
+  if (on) clearInterval(clock); else run(s.left);
+  tell({ paused: on });
 };
 addEventListener('message', e => {
   if (e.source !== parent) return;
   if (e.data?.svb === 'begin') begin(); else if (e.data?.svb === 'go') space();
+  else if (e.data?.svb === 'pause') pause(true); else if (e.data?.svb === 'resume') pause(false);
   else if (e.data?.svb === 'out') hovering = false;       // the page saw the mouse somewhere else
   else if (e.data?.svb === 'big') small(false);
   else if (e.data?.svb === 'small') { hovering = false; if (playing) small(true); }

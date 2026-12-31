@@ -102,7 +102,7 @@ const view = async game => {
   return {
     mode: game.mode, moves: game.moves, map: game.map, bounds: m.b, mapName: m.name, daily: game.daily ?? null,
     round: game.rounds.length, of: roundsOf(game), max: MAX, score: total(game),
-    left: r.deadline ? r.deadline - Date.now() : null, over: game.over, record: !!game.record,
+    left: r.deadline ? r.deadline - (r.pausedAt ?? Date.now()) : null, paused: !!r.pausedAt, over: game.over, record: !!game.record,
     best: (await api.storage.local.get(bestKey(game)))[bestKey(game)] ?? 0,
     result: r.result && answer(r),
     summary: game.over && game.mode === 'classic' ? game.rounds.map(answer) : null
@@ -155,6 +155,7 @@ const play = async (msg, sender) => {
   await api.tabs.update(tab.id, { url: link(hit, game) });
   return { ok: true };
 };
+const unpause = r => { if (!r.pausedAt) return false; if (r.deadline) r.deadline += Date.now() - r.pausedAt; delete r.pausedAt; return true; };
 const actions = {
   play,
   focus: async () => { const r = await running(); if (r) { await api.tabs.update(r.id, { active: true }); await api.windows.update(r.tab.windowId, { focused: true }).catch(() => {}); } return { ok: true }; },
@@ -179,6 +180,7 @@ const actions = {
     const game = await load(id); if (!game) return {};
     const r = last(game);
     await Geo.load();
+    unpause(r);
     if (!r.result) {
       const late = r.deadline && Date.now() > r.deadline + 3000;
       const pin = !late && Array.isArray(msg.guess) ? msg.guess : null, m = pin && metres(pin, r.hit.at);
@@ -197,6 +199,18 @@ const actions = {
     game.rounds.push({ hit }); game.skips = 0; await save(id, game);
     await api.tabs.update(id, { url: link(hit, game) });
     return { ok: true };
+  },
+  // Pausing stops the clock. The page hides the photo meanwhile, so a pause is no extra thinking time.
+  pause: async (_m, id) => {
+    const game = await load(id); if (!game) return {};
+    const r = last(game);
+    if (r.begun && !r.result && !r.pausedAt) { r.pausedAt = Date.now(); await save(id, game); }
+    return view(game);
+  },
+  resume: async (_m, id) => {
+    const game = await load(id); if (!game) return {};
+    if (unpause(last(game))) await save(id, game);
+    return view(game);
   },
   skip: async (_m, id) => {                  // the photo never loaded: swap this round's spot for another. Not once the round has begun.
     const game = await load(id); if (!game || game.over) return {};
