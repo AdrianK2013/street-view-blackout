@@ -329,3 +329,26 @@ My suggestion is 1 and 2 together: good music out of the box, plus the option to
 One thing to know: the logo is part of Google's credit in the same way the copyright line is, so hiding it carries the same risk you kept the copyright line to avoid. It's your call, and it's a one-line change if you want it back, maybe smaller and in a corner.
 
 I checked the new style on real Google Maps and in my test browser, not in your Edge.
+
+🔵 **You:** also when sometimes a street view is unavalaible it just doesnt load so can you say the street view was unavalaible isntead and add a refresh button to give you a new roudn wtihout needing to restart over and also keep the google maps logog at the center bottom but just make it reallt compact and neat and very small and also give it some new years vibes on the text like so ui like fireworks etc and make that logo seasonal too depending on your holidays and stuff
+
+🟠 **Claude:** Version 5.6 is in your folder. Click the extension's icon once to update, then again to play.
+
+**Street View unavailable**
+- If the photo hasn't loaded after 8 seconds, the screen now says **"Street View unavailable"** with a **Get a new spot** button.
+- The button swaps in a different spot for the same round. Your score and round number stay as they are.
+- If the photo was only slow and turns up late, the message goes away and the round starts normally.
+- The swap only works before a round has started, so it can't be used to skip a hard spot.
+
+**Google Maps logo**
+It's back at the bottom centre, shrunk to about half size.
+
+**Holiday look**
+- A "🎆 Happy New Year!" tag shows on the loading screen, in the menu and in a small tag just above the logo.
+- Fireworks go off on the loading screen and for a few seconds when a game ends. They never play over the photo while you're guessing.
+- It changes by date on its own: New Year (Dec 30 to Jan 2), Valentine's Day, Earth Day, Halloween, and snow through December.
+- People who have "reduce motion" turned on get the greeting without the animation.
+
+**One thing I did differently:** I didn't decorate the Google Maps logo itself. It's Google's trademark, so the game only shrinks it and puts the seasonal tag next to it.
+
+**Tested** in my test browser: a spot that never loads shows the new screen, the button brings a working spot, and the round then plays normally. I haven't seen it happen on a real broken Street View in your Edge, and I can't see how the fireworks look on your screen, so tell me if they need to be bigger or calmer.

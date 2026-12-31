@@ -49,6 +49,8 @@ $('saveToken').onclick = async () => {
   await saveSettings({ token }); tokenText(); $('tokenText').prepend('Saved! ');
 };
 
+const holiday = Season.now();
+if (holiday) { $('greet').textContent = `${holiday.icon} ${holiday.text}`; $('greet').hidden = false; }
 (async () => {
   if (await Updates.check()) { $('status').textContent = 'Updated! Click the icon again.'; return; }
   const busy = await api.runtime.sendMessage({ busy: true }).catch(() => null);

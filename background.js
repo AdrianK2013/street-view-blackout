@@ -57,7 +57,7 @@ const pickCountry = (list, weight, rand) => {
 const find = async game => {
   await Geo.load();
   const { kinds, rounds = [], map = 'world' } = game, { b: box, only } = mapOf(map);
-  const rand = game.seed ? seeded(`${game.seed}:${rounds.length}`) : Math.random;
+  const rand = game.seed ? seeded(`${game.seed}:${rounds.length}${game.skips ? ':' + game.skips : ''}`) : Math.random;
   const type = kinds[Math.floor(rand() * kinds.length)] === 'unofficial' ? 10 : 2;
   const recent = rounds.slice(-5).map(r => r.hit.shape);
   const all = only ? Geo.list.filter(c => c.c === only) : Geo.list.filter(c => (type === 10 ? c.c !== 'AQ' : c.w) && (map === 'world' || c.r === map));
@@ -171,7 +171,8 @@ const actions = {
   begin: async (_m, id) => {                 // the photo is on screen: start the clock, once
     const game = await load(id); if (!game) return {};
     const r = last(game);
-    if (game.time && !r.deadline && !r.result) { r.deadline = Date.now() + game.time * 1000; await save(id, game); }
+    if (game.time && !r.deadline && !r.result) r.deadline = Date.now() + game.time * 1000;
+    if (!r.begun) { r.begun = true; await save(id, game); }
     return view(game);
   },
   guess: async (msg, id) => {
@@ -193,6 +194,15 @@ const actions = {
     const game = await load(id); if (!game || !last(game).result || game.over) return game ? view(game) : {};
     if (game.mode === 'classic' && game.rounds.length >= roundsOf(game)) { await finish(game); await save(id, game); return view(game); }
     const hit = await nextHit(id, game);
+    game.rounds.push({ hit }); game.skips = 0; await save(id, game);
+    await api.tabs.update(id, { url: link(hit, game) });
+    return { ok: true };
+  },
+  skip: async (_m, id) => {                  // the photo never loaded: swap this round's spot for another. Not once the round has begun.
+    const game = await load(id); if (!game || game.over) return {};
+    const r = last(game); if (r.begun || r.result) return { ok: false, why: 'this round has already started' };
+    game.rounds.pop(); game.skips = (game.skips ?? 0) + 1;
+    const hit = await find(game);
     game.rounds.push({ hit }); await save(id, game);
     await api.tabs.update(id, { url: link(hit, game) });
     return { ok: true };

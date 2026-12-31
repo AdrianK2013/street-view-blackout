@@ -4,10 +4,11 @@ html[data-svb] :is(.C5SiJf, .F63Kk, .Owrmqf, .PlF8V, .OZ8kuc, [jsaction*="titlec
   [jsaction*="imageheader."], [jsaction*="runway."], [jsaction*="fineprint."], a) { display: none !important; }
 /* Google's compass and zoom are hidden but kept: the game draws its own and works these behind the scenes */
 html[data-svb] :is(.TorxFf, [data-svb-controls]) { opacity: 0 !important; pointer-events: none !important; }
-/* Google's copyright line stays, in the game's own style. The Google Maps logo is hidden. */
+/* Google's copyright line stays, in the game's own style.  */
 html[data-svb] :is(.OFa6ce, .fkqWWd, .ucMar) { background: none !important; }
 html[data-svb] [role="contentinfo"] { display: inline-block !important; margin: 0 8px 4px 0 !important; padding: 3px 9px !important; border-radius: 8px !important;
   background: #111c !important; color: #fff !important; font: 600 11px/1.3 system-ui, sans-serif !important; letter-spacing: .01em !important; white-space: nowrap !important; }
 html[data-svb] [role="contentinfo"] * { font: inherit !important; color: inherit !important; margin: 0 !important; padding: 0 !important; }
-html[data-svb] :is(img[src*="mapslogo"], .J6jgHf) { display: none !important; }
+/* The Google Maps logo stays where Google puts it (bottom centre), just smaller. It is not changed in any other way. */
+html[data-svb] :is(img[src*="mapslogo"], .J6jgHf) { transform: scale(.55) !important; transform-origin: center bottom !important; opacity: .9 !important; }
 @media print { html[data-svb] body { display: none !important; } }

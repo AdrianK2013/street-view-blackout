@@ -37,7 +37,8 @@
     return `/maps/@0,0,3a,${rules}y,${h}h,90t/data=!3m${size ? 6 : 4}!1e1!3m${size ? 4 : 2}!1s${id[1]}!2e${id[2]}${size}`;
   };
   const isReady = () => { if (!ready) { ready = true; setTimeout(() => document.dispatchEvent(new CustomEvent('svb-ready')), 500); } };
-  setTimeout(isReady, 9000);
+  // No photo after a while: tell the game, so it can offer a new spot. If the photo turns up late, the round starts anyway.
+  setTimeout(() => { if (!ready) document.dispatchEvent(new CustomEvent('svb-failed')); }, 8000);
 
   // ---- Address bar, tab title, and where the player is
   const fixTitle = () => { if (on && document.title !== TITLE) document.title = TITLE; };

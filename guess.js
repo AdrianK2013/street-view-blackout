@@ -50,7 +50,10 @@
     #cover.gone { opacity: 0; pointer-events: none; }
     #cover b { font-size: clamp(40px, 9vw, 92px); font-weight: 850; line-height: 1; letter-spacing: -.02em; }
     #cover span { font-size: 18px; font-weight: 550; }
-    #home { margin-top: 12px; padding: 13px 18px; border-radius: 10px; background: #111; color: #fff; }
+    #fx { position: absolute; inset: 0; width: 100%; height: 100%; }
+    #greet { font-size: 16px !important; font-weight: 700 !important; background: #111; color: #fff; padding: 6px 14px; border-radius: 99px; margin-bottom: 6px; }
+    #season { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); padding: 4px 11px; border-radius: 99px; background: #111c; color: #fff; font: 650 12px/1.3 system-ui, sans-serif; white-space: nowrap; }
+    #home, #retry { margin-top: 12px; padding: 13px 18px; border-radius: 10px; background: #111; color: #fff; }
     #road { width: 180px; height: 8px; margin-top: 14px; border-radius: 4px; background: repeating-linear-gradient(90deg, #111 0 28px, #0000 28px 46px); animation: drive .5s linear infinite; }
     @keyframes drive { to { background-position-x: -46px; } }
     #ask { background: #000a; }
@@ -74,7 +77,9 @@
     <button id="start" class="chip" title="Go back to where this round started (R)" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 15V2h9l-2 3.5L12 9H4.5v6z" fill="currentColor"/></svg>Back to start</button></div>
   </div>
   <div id="panel"></div>
-  <div id="cover"><b id="title"></b><span id="sub"></span><div id="road"></div><button id="home" hidden>Back to Google Maps</button></div>
+  <div id="season" hidden></div>
+  <div id="cover"><span id="greet" hidden></span><b id="title"></b><span id="sub"></span><div id="road"></div><button id="home" hidden>Back to Google Maps</button><button id="retry" hidden>Get a new spot</button></div>
+  <canvas id="fx" aria-hidden="true"></canvas>
   <div id="ask" hidden><div role="dialog" aria-label="Quit the game?">Quit this game?<p><button id="stay" class="plain">Keep playing</button><button id="leave">Quit</button></p></div></div>`;
   const $ = id => shadow.getElementById(id);
   const frame = document.createElement('iframe');
@@ -98,9 +103,51 @@
   let framed = false, photo = false;
   const begin = () => {
     if (!framed || !photo) return;
-    $('cover').classList.add('gone'); say('begin'); fx('start');
+    $('cover').classList.add('gone'); say('begin'); fx('start'); showUntil = 0;
   };
-  document.addEventListener('svb-ready', () => { photo = true; begin(); });
+  // If Google never shows the photo, say so and offer another spot for the same round.
+  let named = ['', ''], failed = false;
+  const fail = on => {
+    failed = on; $('road').hidden = on; $('retry').hidden = !on; $('retry').disabled = false; $('retry').textContent = 'Get a new spot';
+    $('title').textContent = on ? 'Street View unavailable' : named[0];
+    $('sub').textContent = on ? "This spot didn't load. You get a new one for this round, and nothing is lost." : named[1];
+    if (on) $('retry').focus();
+  };
+  document.addEventListener('svb-failed', () => { if (!photo && $('home').hidden) fail(true); });
+  document.addEventListener('svb-ready', () => { photo = true; if (failed) fail(false); begin(); });
+  $('retry').onclick = async () => {
+    $('retry').disabled = true; $('retry').textContent = 'Finding a new spot…';
+    const r = await api.runtime.sendMessage({ skip: true }).catch(e => ({ why: String(e?.message ?? e) }));
+    if (!r?.ok) { $('retry').disabled = false; $('retry').textContent = 'Try again'; $('sub').textContent = `Couldn't get a new spot (${r?.why ?? 'no answer'}).`; }
+  };
+
+  // ---- Holidays: a greeting, and a short show on the loading screen and when a game ends. Never over the photo while you play.
+  const season = Season.now(), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (season) { $('greet').textContent = $('season').textContent = `${season.icon} ${season.text}`; $('greet').hidden = $('season').hidden = false; }
+  const cv = $('fx'), pen = cv.getContext('2d'); let bits = [], showUntil = 0, drawing = false, lastBurst = 0;
+  const COLORS = ['#e0245e', '#ffffff', '#111111', '#1d7bd8', '#17a34a', '#ff8a00'];
+  const pick = list => list[Math.floor(Math.random() * list.length)];
+  const frameFx = t => {
+    const w = cv.clientWidth, h = cv.clientHeight, live = t < showUntil;
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    pen.clearRect(0, 0, w, h);
+    if (live && season.show === 'fireworks' && t - lastBurst > 420) {
+      lastBurst = t; const x = w * (0.15 + Math.random() * 0.7), y = h * (0.12 + Math.random() * 0.4), color = pick(COLORS);
+      for (let i = 0; i < 46; i++) { const a = Math.random() * 6.283, v = 1.5 + Math.random() * 4.5; bits.push({ x, y, dx: Math.cos(a) * v, dy: Math.sin(a) * v, life: 1, fade: 0.012 + Math.random() * 0.012, color, r: 2 + Math.random() * 1.5 }); }
+    }
+    if (live && season.show === 'fall' && bits.length < 70 && Math.random() < 0.5)
+      bits.push({ x: Math.random() * w, y: -20, dx: (Math.random() - 0.5) * 0.8, dy: 1 + Math.random() * 2, life: 1, fade: 0, color: pick(season.colors), text: pick(season.bits), r: 12 + Math.random() * 14 });
+    for (const b of bits) {
+      b.x += b.dx; b.y += b.dy; b.life -= b.fade;
+      if (b.text) { if (!live) b.life -= 0.02; pen.globalAlpha = Math.max(0, b.life) * 0.9; pen.fillStyle = b.color; pen.font = `${b.r}px system-ui, sans-serif`; pen.fillText(b.text, b.x, b.y); }
+      else { b.dy += 0.05; b.dx *= 0.985; pen.globalAlpha = Math.max(0, b.life); pen.fillStyle = b.color; pen.beginPath(); pen.arc(b.x, b.y, b.r, 0, 6.283); pen.fill(); }
+    }
+    pen.globalAlpha = 1;
+    bits = bits.filter(b => b.life > 0 && b.y < h + 30);
+    if (live || bits.length) requestAnimationFrame(frameFx); else drawing = false;
+  };
+  const party = ms => { if (!season || calm) return; showUntil = performance.now() + ms; if (!drawing) { drawing = true; requestAnimationFrame(frameFx); } };
+  party(2500);
   const text = (tag, s) => { const e = document.createElement(tag); e.textContent = s; return e; };
   window.addEventListener('message', e => {
     const m = e.source === frame.contentWindow && e.data?.svb; if (!m) return;
@@ -108,14 +155,15 @@
     if ('keep' in m) { keepOpen = !!m.keep; if (keepOpen) setBig(true); }
     if ('size' in m) $('panel').style.setProperty('--s', m.size);
     if (m.sfx) fx(m.sfx);
+    if (m.sfx === 'end') party(7000);
     if (m.nogame) { $('road').hidden = true; $('home').hidden = false; }
-    if (m.title) { $('title').textContent = m.title; $('sub').textContent = m.sub ?? ''; }
+    if (m.title) { named = [m.title, m.sub ?? '']; if (!failed) { $('title').textContent = named[0]; $('sub').textContent = named[1]; } }
     if (m.loaded) { framed = true; begin(); }
     if (m.board) {
       $('ui').hidden = false; $('start').hidden = rules !== '90';
       $('board').replaceChildren(...m.board.map(([k, v]) => { const d = document.createElement('div'); d.append(text('small', k), v); return d; }));
     }
-    if ('full' in m) { $('panel').classList.toggle('full', !!m.full); $('ui').hidden = !!m.full; if (m.full) $('cover').classList.add('gone'); }
+    if ('full' in m) { $('panel').classList.toggle('full', !!m.full); $('ui').hidden = !!m.full; if (season) $('season').hidden = !!m.full; if (m.full) $('cover').classList.add('gone'); }
     if ('left' in m) {
       if (m.left !== lastLeft && m.left != null && lastLeft != null) fx(m.left === 0 ? 'timeup' : m.left <= 10 ? 'tick' : '');
       lastLeft = m.left;

@@ -27,11 +27,11 @@ details>div{display:grid;gap:10px;margin-top:10px}
 small{font-size:12.5px;line-height:1.35;display:block}
 a{color:#111}
 #busy{display:grid;gap:6px;background:#111;color:#fff;border-radius:12px;padding:12px;margin-bottom:12px}#busy b{font-size:17px}#busy span{font-size:13px;line-height:1.35}#busy button{margin-top:4px}
-#all[inert]{opacity:.4}[hidden]{display:none!important}
+#all[inert]{opacity:.4}#greet{margin:0 0 10px;text-align:center;font-weight:750}[hidden]{display:none!important}
 #stats{margin:8px 0 0;font-size:13px;font-variant-numeric:tabular-nums}
 </style>
 <div id="busy" role="status" hidden><b>Finish your game first</b><span id="busyText"></span><button id="goGame">Go to my game</button></div>
-<div id="all"><div id="daily"><div><b>Daily challenge</b><span id="dailyText">Same 5 spots for everyone today</span></div><button id="dailyPlay">Play</button></div>
+<div id="all"><p id="greet" hidden></p><div id="daily"><div><b>Daily challenge</b><span id="dailyText">Same 5 spots for everyone today</span></div><button id="dailyPlay">Play</button></div>
 <fieldset><legend>Game</legend><div class="seg">
 <label><input type="radio" name="mode" value="classic">Classic</label><label><input type="radio" name="mode" value="streak">Country streak</label></div><p id="hint"></p></fieldset>
 <div class="line"><label class="label" for="map">Map</label><select id="map"><option value="world">World</option><option value="EU">Europe</option><option value="AS">Asia</option><option value="AF">Africa</option><option value="NA">North America</option><option value="SA">South America</option><option value="OC">Oceania</option><optgroup id="countries" label="One country"></optgroup></select>
@@ -55,4 +55,4 @@ a{color:#111}
 <div><label class="label" for="style">Mapbox map style</label><select id="style"></select></div>
 </div></details>
 </div>
-<script src="updates.js"></script><script src="mapstyle.js"></script><script src="popup.js"></script></html>
+<script src="season.js"></script><script src="updates.js"></script><script src="mapstyle.js"></script><script src="popup.js"></script></html>
