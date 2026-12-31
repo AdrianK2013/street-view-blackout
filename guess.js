@@ -41,9 +41,10 @@
     #time.low { background: #e0245e; color: #fff; }
     button { all: unset; box-sizing: border-box; font: 650 15px/1 system-ui, sans-serif; cursor: pointer; }
     button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-    #quit { top: 16px; left: 16px; padding: 12px 18px; background: #111c; color: #fff; }
-    #snd { top: 16px; left: 96px; padding: 12px 14px; background: #111c; color: #fff; }
-    #pause { top: 16px; left: 236px; padding: 12px 14px; background: #111c; color: #fff; }
+    #bar { position: absolute; top: 16px; left: 16px; display: flex; gap: 8px; align-items: stretch; }
+    #bar .chip { position: static; padding: 12px 14px; background: #111c; color: #fff; display: grid; place-items: center; }
+    #quit { padding-inline: 18px !important; }
+    #pause svg { width: 14px; height: 15px; display: block; }
     #paused { position: absolute; inset: 0; pointer-events: auto; display: grid; place-content: center; justify-items: center; text-align: center; gap: 10px; background: #f3c623; color: #111; }
     #paused b { font-size: clamp(40px, 9vw, 92px); font-weight: 850; line-height: 1; letter-spacing: -.02em; }
     #paused span { font-size: 18px; font-weight: 550; }
@@ -71,9 +72,9 @@
   </style>
   <div id="shield" hidden></div>
   <div id="ui" hidden>
-    <button id="quit" class="chip">Quit</button>
-    <button id="snd" class="chip" title="Change the sound (M)"></button>
-    <button id="pause" class="chip" title="Pause (P)">Pause</button>
+    <div id="bar"><button id="quit" class="chip">Quit</button>
+    <button id="pause" class="chip" title="Pause (P)" aria-label="Pause"><svg viewBox="0 0 14 15" aria-hidden="true"><rect x="1.5" y="0.5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="8.5" y="0.5" width="4" height="14" rx="1.2" fill="currentColor"/></svg></button>
+    <button id="snd" class="chip" title="Change the sound (M)"></button></div>
     <div id="mid"><div id="time" class="chip" role="timer" hidden></div><div id="dial" role="img"><div id="strip"></div></div></div>
     <div id="board" class="chip"></div>
     <div id="left"><div id="nav">
@@ -179,6 +180,7 @@
     }
     if ('paused' in m) {
       isPaused = !!m.paused; $('paused').hidden = !isPaused;
+      if (band) band.gain.setTargetAtTime(isPaused ? 0 : 1, ctx.currentTime, 0.04);      // the music stops with the game
       $('pausedText').textContent = 'The photo is hidden while the game is paused' + (m.left == null && $('time').hidden ? '.' : ', and the clock is stopped.');
       if (isPaused) $('resume').focus();
     }
@@ -187,20 +189,21 @@
     }
   });
 
+  let isPaused = false;
   // ---- Sound. Every sound is made here by the browser's synthesizer: no audio files, nothing to license.
-  let sound = 'all', ctx = null, out = null, song = 0, step = 0, nextAt = 0, lastLeft = null;
+  let sound = 'all', ctx = null, out = null, band = null, song = 0, step = 0, nextAt = 0, lastLeft = null;
   const wake = () => {           // browsers only let a page make sound after a click or key press
     if (sound === 'off') return null;
     try { ctx ??= new AudioContext(); } catch { return null; }
-    if (!out) { out = ctx.createGain(); out.gain.value = 0.8; out.connect(ctx.destination); }
+    if (!out) { out = ctx.createGain(); out.gain.value = 0.8; out.connect(ctx.destination); band = ctx.createGain(); band.connect(out); }
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     return ctx.state === 'running' ? ctx : null;
   };
-  const tone = (hz, at, len, { type = 'triangle', vol = 0.16, to = 0 } = {}) => {
+  const tone = (hz, at, len, { type = 'triangle', vol = 0.16, to = 0, music = false } = {}) => {
     const o = ctx.createOscillator(), g = ctx.createGain();
     o.type = type; o.frequency.setValueAtTime(hz, at); if (to) o.frequency.exponentialRampToValueAtTime(to, at + len);
     g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, at + len);
-    o.connect(g).connect(out); o.start(at); o.stop(at + len + 0.05);
+    o.connect(g).connect(music ? band : out); o.start(at); o.stop(at + len + 0.05);
   };
   const run = (notes, gap, len, opts) => t => notes.forEach((hz, i) => tone(hz, t + i * gap, len, opts));
   const FX = {
@@ -213,13 +216,13 @@
   // A quiet looping tune: four chords with a slow arpeggio on top.
   const CHORDS = [[220, 261.63, 329.63], [174.61, 220, 261.63], [130.81, 164.81, 196], [196, 246.94, 293.66]], ORDER = [0, 1, 2, 1, 0, 2, 1, 2];
   const tune = () => {
-    const c = sound === 'all' && $('panel') && !$('panel').classList.contains('full') && !$('ui').hidden ? wake() : null;
+    const c = sound === 'all' && !isPaused && $('panel') && !$('panel').classList.contains('full') && !$('ui').hidden ? wake() : null;
     if (!c) { nextAt = 0; return; }
     if (nextAt < c.currentTime) nextAt = c.currentTime + 0.05;
     for (; nextAt < c.currentTime + 0.6; nextAt += 0.32, step++) {
       const chord = CHORDS[(step >> 3) % 4], beat = step % 8;
-      if (!beat) { chord.forEach(hz => tone(hz, nextAt, 2.7, { type: 'sine', vol: 0.028 })); tone(chord[0] / 2, nextAt, 2.5, { type: 'sine', vol: 0.05 }); }
-      tone(chord[ORDER[beat]] * 2, nextAt, 0.3, { vol: 0.022 });
+      if (!beat) { chord.forEach(hz => tone(hz, nextAt, 2.7, { type: 'sine', vol: 0.028, music: true })); tone(chord[0] / 2, nextAt, 2.5, { type: 'sine', vol: 0.05, music: true }); }
+      tone(chord[ORDER[beat]] * 2, nextAt, 0.3, { vol: 0.022, music: true });
     }
   };
   const label = () => { $('snd').textContent = { all: 'Sound: all', fx: 'Sound: effects', off: 'Sound: off' }[sound]; };
@@ -261,7 +264,6 @@
   $('north').onclick = press('compass.needle'); $('in').onclick = press('zoom.onZoomInClick'); $('out').onclick = press('zoom.onZoomOutClick');
   if (rules === '88') $('nav').hidden = true;
 
-  let isPaused = false;
   $('pause').onclick = e => { say('pause'); e.currentTarget.blur(); };
   $('resume').onclick = () => say('resume');
 
@@ -269,7 +271,7 @@
   if (season) setInterval(() => {
     const logo = document.querySelector('img[src*="mapslogo"]'), r = logo?.getBoundingClientRect(), s = $('season').style;
     if (!r?.width) { s.left = '50%'; s.top = ''; s.bottom = '40px'; s.transform = 'translateX(-50%)'; return; }
-    s.left = Math.round(r.right + 12) + 'px'; s.top = Math.round(r.top + r.height / 2 - 10) + 'px'; s.bottom = 'auto'; s.transform = 'none';
+    s.left = Math.round(r.right + 9) + 'px'; s.top = Math.round(r.top + r.height / 2 - 10) + 'px'; s.bottom = 'auto'; s.transform = 'none';
   }, 500);
 
   $('home').onclick = () => location.assign('/maps');

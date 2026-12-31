@@ -367,3 +367,16 @@ It's back at the bottom centre, shrunk to about half size.
 The Google Maps logo now sits inside a small dark pill that hugs it, and the holiday tag is a matching pill right beside it at the same height. The logo itself is still unchanged, only smaller.
 
 **Tested** in my test browser: the clock stayed at the same second through a 5-second pause, carried on after Resume, survived a refresh, and a guess after pausing scored normally. I checked the pill with a stand-in logo, so on real Google Maps the spacing may need a nudge. Send a screenshot if it looks off.
+
+🔵 **You:** i want pause to be two straight lines and it stops music and also ui is far off from its buddies
+
+🟠 **Claude:** Fixed in version 5.7.1. Click the extension's icon once to update, then again to play.
+
+- **Pause icon:** the button is now two upright bars instead of the word.
+- **Music stops** as soon as you pause and comes back when you resume.
+- **Spacing:** Quit, Pause and Sound now sit in one row with the same small gap, in that order. Before, Pause was at a fixed spot, which left a hole when the Sound label was short.
+- I also moved the holiday tag a little closer to the logo.
+
+If "far off from its buddies" meant something other than the Pause button, send me a screenshot and I'll line it up.
+
+Tested in my test browser. I can't hear the music from there, so I checked the pause logic but not the sound itself.
