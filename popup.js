@@ -46,6 +46,12 @@ $('saveToken').onclick = async () => {
 
 (async () => {
   if (await Updates.check()) { $('status').textContent = 'Updated! Click the icon again.'; return; }
+  const busy = await api.runtime.sendMessage({ busy: true }).catch(() => null);
+  if (busy?.game) {       // nothing can be changed while a game is running
+    $('all').inert = true; $('busy').hidden = false;
+    $('busyText').textContent = `You're on ${busy.game}. Finish it or press Quit in the game, then you can change the game mode and settings.`;
+    $('goGame').onclick = async () => { await api.runtime.sendMessage({ focus: true }).catch(() => {}); window.close(); };
+  }
   const got = await api.storage.local.get(['options', 'settings', 'daily', 'games']);
   const o = { mode: 'classic', map: 'world', moves: 'moving', time: 0, kinds: ['official'], ...got.options };
   settings = { ...settings, ...got.settings };
@@ -67,5 +73,5 @@ $('saveToken').onclick = async () => {
   if (classic.length) parts.push(`Classic: ${classic.length} played, best ${num(Math.max(...classic.map(g => g.score)))}, average ${num(classic.reduce((s, g) => s + g.score, 0) / classic.length)}`);
   if (streaks.length) parts.push(`Best streak: ${Math.max(...streaks.map(g => g.score))}`);
   $('stats').textContent = parts.join(' · ');
-  $('play').focus();
+  (busy?.game ? $('goGame') : $('play')).focus();
 })();

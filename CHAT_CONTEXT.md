@@ -173,3 +173,19 @@ Two smaller things changed along the way:
 The small Mapbox word and the tiny "i" stay in the corner, because Mapbox's rules need them on the map.
 
 I tested this in my test browser, not in your Edge.
+
+🔵 **You:** make it so you cnat change anything game modes or settigns or anything when in a game and the extension wil lsay finish your game first
+
+🟠 **Claude:** Done. While a game is running, the extension's menu now says **"Finish your game first"** and everything under it is greyed out and locked: game mode, map, movement, time, Street View, the daily challenge, Play and Settings.
+
+Click the extension's icon once to update (version 5.2), then again to use it.
+
+How it works:
+- The message tells you which round you're on and has a **Go to my game** button that jumps to the game's tab.
+- The lock comes off when you finish the game or press Quit.
+- It also comes off if you close the game's tab or go to another site in it, so you can't get stuck.
+- Starting a second game in another tab is blocked too.
+
+The − and + size buttons and Keep open on the guess map still work during a game, since they only change how the map looks.
+
+I tested all of this in my test browser, not in your Edge.

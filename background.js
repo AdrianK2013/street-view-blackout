@@ -107,8 +107,18 @@ const finish = async game => {
 const ahead = {};
 const nextHit = async (id, game) => { const hit = await ahead[id]; delete ahead[id]; return hit ?? find(game); };
 
+// The game that is still being played, if any. Games whose tab has gone elsewhere are forgotten.
+const running = async () => {
+  for (const [k, game] of Object.entries(await api.storage.session.get(null))) {
+    if (!k.startsWith('game-') || game.over) continue;
+    const id = Number(k.slice(5)), tab = await api.tabs.get(id).catch(() => null);
+    if (tab?.url?.startsWith(SITE + '/maps#hidden') || tab?.url?.startsWith(SITE + '/maps/@0,0,') || tab?.pendingUrl?.startsWith(SITE + '/maps/@0,0,')) return { id, tab, game };
+    delete ahead[id]; await api.storage.session.remove(k);
+  }
+};
 const play = async (msg, sender) => {
   const inGame = sender.url?.includes('/guess.html');
+  if (!inGame && await running()) return { ok: false, why: 'finish your game first' };
   let o = msg.play;
   if (o.daily) {
     const date = today(), done = (await api.storage.local.get('daily')).daily;
@@ -129,6 +139,12 @@ const play = async (msg, sender) => {
 };
 const actions = {
   play,
+  focus: async () => { const r = await running(); if (r) { await api.tabs.update(r.id, { active: true }); await api.windows.update(r.tab.windowId, { focused: true }).catch(() => {}); } return { ok: true }; },
+  busy: async () => {
+    const r = await running(); if (!r) return {};
+    const g = r.game, n = g.rounds.length;
+    return { game: g.mode === 'streak' ? `round ${n} of a country streak` : `round ${n} of 5${g.daily ? ' of the daily challenge' : ''}` };
+  },
   peek: async (_m, id) => { const game = await load(id); return game ? view(game) : {}; },
   begin: async (_m, id) => {                 // the photo is on screen: start the clock, once
     const game = await load(id); if (!game) return {};
