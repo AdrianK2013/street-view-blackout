@@ -263,3 +263,20 @@ The good news is the policy also says NCS works with game developers of all size
 3. If they say yes, send me the track files and the credit lines they ask for. I'll add them with a track picker and a credits screen.
 
 Until then, I can compose a fuller original soundtrack with code (melody, bass and drums, a few different tracks) so the game isn't stuck with the simple loop. Want me to do that in the meantime?
+
+🔵 **You:** okay i just got into the studio and made some audio files how do i upload it myself
+
+🟠 **Claude:** Nice, your own music is the cleanest option since you own it. Two ways to get the files to me:
+
+**Easiest: put them in the extension's folder**
+1. On your Mac, open **Downloads**, then the **street-view-blackout** folder.
+2. Make a new folder inside it called **music**.
+3. Drag your audio files into it.
+4. Tell me they're there. I can already reach that folder, so I'll pick them up and wire them into the game.
+
+**Or: attach them to a message here** in this chat, the same way you sent the photos earlier.
+
+A few things that will help:
+- **MP3** is best. WAV works too, but the files are big and make the extension heavy, so I'd convert them.
+- Tell me what each file is for, for example "background music", "menu", or "win sound". If you don't say, I'll treat them all as background tracks and add a way to switch between them.
+- Name them how you want them shown in the game, like `Night Drive.mp3`.
