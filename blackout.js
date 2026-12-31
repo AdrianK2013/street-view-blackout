@@ -109,8 +109,8 @@
   const sweep = () => {
     if (!on) return;
     fixTitle(); document.querySelectorAll(GONE).forEach(e => e.remove());
-    // In the small print, keep the copyright and drop the rest (the date the photo was taken is a clue).
-    document.querySelectorAll('[role="contentinfo"] > *').forEach(e => { if (!e.textContent.includes('©')) e.remove(); });
+    // In the small print, keep the copyright lines and drop the rest (the date the photo was taken is a clue).
+    document.querySelectorAll('[role="contentinfo"] > *').forEach(e => { if (!/©|copyright/i.test(e.textContent)) e.remove(); });
     let c = document.querySelector('[jsaction*="compass."]');
     if (c && !document.querySelector('[data-svb-controls]')) {
       while (c.parentElement && c.parentElement.getBoundingClientRect().width < 200) c = c.parentElement;

@@ -317,3 +317,15 @@ The only open question is better **music**. There are three ways to get it:
 3. **Music that allows games.** Tracks released as CC0 or with a licence that covers games and apps. You'd find them and send me the files with a link to the licence, and I'd bundle them with credits.
 
 My suggestion is 1 and 2 together: good music out of the box, plus the option to use your own. Want me to go ahead with that?
+
+🔵 **You:** change the copyright 2026 google keep it for legal reasons but make it a better font because the ui that was with google maps is so ugly but do remove the google maps logog at bottom
+
+🟠 **Claude:** Done in version 5.5. Click the extension's icon once to update, then again to play.
+
+- **Copyright line:** still there, now in the game's own style: bold white text on a small dark rounded tag in the bottom-right corner, matching the Quit button.
+- **Google Maps logo:** hidden during a game.
+- **A fix I found on the way:** on photos uploaded by other people, Google shows "Images may be subject to copyright." instead of "© Google". The game was deleting that line. It now keeps it, in the same style.
+
+One thing to know: the logo is part of Google's credit in the same way the copyright line is, so hiding it carries the same risk you kept the copyright line to avoid. It's your call, and it's a one-line change if you want it back, maybe smaller and in a corner.
+
+I checked the new style on real Google Maps and in my test browser, not in your Edge.
