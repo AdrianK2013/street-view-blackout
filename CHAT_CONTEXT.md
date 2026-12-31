@@ -47,3 +47,21 @@ Boxes only appear on spots the extension picked. Everything else looks and works
 **Is it completely cheat-proof?** No, and no extension can be. The photo has to reach your computer, so an expert could still trace it. Anyone can also screenshot it and search for the picture. But nobody will find the answer by just clicking around.
 
 **What I tested:** the full extension passed every check in Chrome with a stand-in Maps page. On real Google Maps, the boxes, the missing address and walking around all worked. I couldn't press your real toolbar button, so if a click doesn't take you anywhere, send me what the popup says.
+
+🔵 **You:** add a mini map where you can pin point where it is
+
+🟠 **Claude:** **The guess map is in.** It sits in the bottom-left corner, over the blacked-out mini-map, and only shows up on random spots.
+
+**How it works**
+1. Hover over the map and it grows. Zoom and drag it like a normal map.
+2. Click where you think you are to drop a pin. You can drag it or click again to move it.
+3. Press **Guess**. It shows the real spot, a line between the two, and how far off you were.
+4. Press **Next spot** to play again, or **See the place** to open it in normal Google Maps with nothing blacked out.
+
+You get one guess per spot, and it's measured from where you **started**, even if you walk around first.
+
+**Still hard to cheat:** the answer stays inside the extension and isn't given to the page until you press Guess.
+
+**To update:** unzip the new `street-view-blackout.zip` over your old folder, then press the reload arrow on Street View Blackout in `chrome://extensions`.
+
+I played full rounds in a test Chrome with a stand-in Maps page and plain map tiles, and everything worked, including after a refresh. I haven't seen it on the real Google Maps yet, so if the map is blank or missing, send me a screenshot.
