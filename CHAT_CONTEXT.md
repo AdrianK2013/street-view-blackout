@@ -159,3 +159,17 @@ You can then pick Streets, Outdoors, Satellite or Dark. Until you add a token, t
 **One thing I dropped:** I built an Undo button, then found Google Maps can't step back one move at a time, so I removed it instead of shipping something broken.
 
 **What I tested:** every mode, the daily challenge, the Mapbox settings and all the new features passed in my test browser with stand-in pages. On real Google Maps I checked the page clean-up and Back to start, and that Mapbox rejects a bad token the way the game expects. I haven't seen real Mapbox tiles, because that needs your token, and this version hasn't been played in your Edge yet. If anything looks wrong, send me a screenshot.
+
+🔵 **You:** can you clear up the minimap its still too many stuff going on in the small preview on ungover
+
+🟠 **Claude:** Done. When your mouse isn't on it, the small map now shows only the map and a slim guess bar. The size buttons, Keep open, the zoom buttons and the long credit line only appear once you hover and it grows.
+
+Click the extension's icon once to update (version 5.1), then again to play.
+
+Two smaller things changed along the way:
+- The map now shrinks back more reliably when your mouse leaves it. In my test it sometimes stayed big.
+- The bar says "Place your pin" instead of the longer line.
+
+The small Mapbox word and the tiny "i" stay in the corner, because Mapbox's rules need them on the map.
+
+I tested this in my test browser, not in your Edge.

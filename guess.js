@@ -59,6 +59,10 @@
   frame.title = 'Guess map'; frame.allow = 'clipboard-write';
   $('panel').append(frame);
   const say = m => frame.contentWindow?.postMessage({ svb: m }, origin);
+  // The map frame doesn't always hear the mouse leave, so the page tells it.
+  const away = e => { if (!$('panel').classList.contains('over')) return; const r = $('panel').getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) say('out'); };
+  frame.addEventListener('mouseleave', () => say('out'));
+  addEventListener('mousemove', away, true);
 
   // The map frame runs the round and says what to show out here.
   let framed = false, photo = false;

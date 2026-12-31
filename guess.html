@@ -34,13 +34,21 @@ button:focus-visible{outline:3px solid #fff;outline-offset:-5px}
 .dot{width:24px;height:24px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 5px #000a;color:#fff;font:700 12px/18px system-ui;text-align:center}
 .mine{background:#111;cursor:pointer}.answer{background:#e0245e}
 .maplibregl-ctrl-attrib{font-size:9px}
+/* Small preview (mouse not over it): just the map and a slim bar */
+body.small :is(#tools,#note,.maplibregl-ctrl-top-right){display:none!important}
+body.small .maplibregl-ctrl-attrib.maplibregl-compact-show .maplibregl-ctrl-attrib-inner{display:none}
+body.small .maplibregl-ctrl-attrib.maplibregl-compact{min-height:20px;padding:0;margin:0 6px 6px 0;background:#fff9}
+body.small .maplibregl-ctrl-attrib-button{width:20px;height:20px;background-size:20px}
+body.small #mb{font-size:12px;bottom:5px;left:6px}
+body.small #guess{padding:8px 10px;font-size:14px}
+body.small .dot{width:18px;height:18px;border-width:2px}
 @media (prefers-reduced-motion:reduce){#fill{transition:none}}
 </style>
-<body class="playing">
+<body class="playing small">
 <div id="tools"><button id="smaller" title="Smaller map" aria-label="Smaller map">−</button><button id="bigger" title="Bigger map" aria-label="Bigger map">+</button><button id="pin" aria-pressed="false" title="Keep the map big">Keep open</button></div>
 <div id="note" role="status" hidden></div>
 <div id="wrap"><div id="map"></div><a id="mb" href="https://www.mapbox.com/" target="_blank" rel="noopener" hidden>mapbox</a></div>
-<button id="guess" disabled>Place your pin on the map</button>
+<button id="guess" disabled>Place your pin</button>
 <div id="end" hidden><div id="place"></div><div id="big" role="status"></div><div id="meter"><div id="fill"></div></div><div id="line"></div><ul id="list"></ul>
 <div id="acts"><button id="show" class="plain">See the place</button><button id="next">Next round</button>
 <button id="leave" class="plain" hidden>Back to Google Maps</button><button id="copy" class="plain" hidden>Copy result</button><button id="again" hidden>Play again</button></div></div>

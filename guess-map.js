@@ -77,7 +77,7 @@ $('guess').onclick = submit;
 // ---- Results
 const open = () => {
   document.body.classList.remove('playing');
-  $('guess').hidden = $('tools').hidden = true; $('end').hidden = false;
+  document.body.classList.remove('small'); $('guess').hidden = $('tools').hidden = true; $('end').hidden = false;
   tell({ full: true });
   document.querySelectorAll('.dot').forEach(d => d.remove()); pin = null;
 };
@@ -188,9 +188,10 @@ const size = n => {
 };
 $('smaller').onclick = () => { size(settings.size - 1); store(); };
 $('bigger').onclick = () => { size(settings.size + 1); store(); };
-const keep = on => { settings.keep = on; $('pin').setAttribute('aria-pressed', on); if (on) tell({ over: true }); };
+const small = on => document.body.classList.toggle('small', on);
+const keep = on => { settings.keep = on; $('pin').setAttribute('aria-pressed', on); if (on) { small(false); tell({ over: true }); } };
 $('pin').onclick = () => { keep(!settings.keep); store(); };
-const grow = over => { if (over || !settings.keep) tell({ over }); };
+const grow = over => { if (over || !settings.keep) { small(!over); tell({ over }); } };
 document.documentElement.addEventListener('pointerenter', () => grow(true));
 document.documentElement.addEventListener('pointerdown', () => grow(true));
 document.documentElement.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') grow(false); });
@@ -210,6 +211,7 @@ const begin = async () => {
 addEventListener('message', e => {
   if (e.source !== parent) return;
   if (e.data?.svb === 'begin') begin(); else if (e.data?.svb === 'go') space();
+  else if (e.data?.svb === 'out' && playing) grow(false);
 });
 (async () => {
   const s = await ask({ peek: true });
@@ -219,7 +221,7 @@ addEventListener('message', e => {
   await makeMap();
   size(settings.size);
   streak = s.mode === 'streak';
-  if (streak) { $('guess').textContent = 'Click a country'; Geo.load(); }
+  if (streak) { $('guess').textContent = 'Pick a country'; Geo.load(); }
   if (s.summary) return summary(s);
   if (s.result) return finish(s);
   if (s.map !== 'world') view(s.bounds);
