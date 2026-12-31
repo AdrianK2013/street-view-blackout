@@ -3,15 +3,19 @@ const $ = id => document.getElementById(id);
 const boxes = name => [...document.getElementsByName(name)];
 const value = name => boxes(name).find(b => b.checked)?.value;
 const kinds = () => boxes('kinds').filter(b => b.checked).map(b => b.value);
-const options = () => ({ mode: value('mode'), map: $('map').value, moves: value('moves'), time: Number(value('time')), kinds: kinds() });
+const options = () => ({ mode: value('mode'), map: $('map').value, rounds: Number($('rounds').value), moves: value('moves'), time: Number(value('time')), kinds: kinds() });
 const num = n => Math.round(n).toLocaleString('en');
-let settings = { units: 'km', token: '', style: 'streets-v12', size: 1, keep: false };
+let settings = { units: 'km', token: '', style: 'streets-v12', size: 1, keep: false, sound: 'all' };
 const saveSettings = async change => {       // the game may have changed other settings meanwhile
   settings = { ...settings, ...(await api.storage.local.get('settings')).settings, ...change };
   await api.storage.local.set({ settings });
 };
 const hint = () => {
-  $('hint').textContent = value('mode') === 'streak' ? 'Name the country. One wrong guess ends it.' : '5 rounds. The closer your pin, the more points.';
+  const streak = value('mode') === 'streak', n = Number($('rounds').value);
+  $('hint').textContent = streak ? 'Name the country. One wrong guess ends it.' : `${n} round${n === 1 ? '' : 's'}. The closer your pin, the more points.`;
+  // A streak has no fixed length, and guessing the country makes no sense inside one country.
+  $('rounds').disabled = $('countries').disabled = streak;
+  if (streak && $('map').value.startsWith('c:')) $('map').value = 'world';
 };
 const start = async (what, button) => {
   button.disabled = true; $('status').textContent = 'Finding a random spot…';
@@ -24,6 +28,7 @@ $('dailyPlay').onclick = () => start({ daily: true }, $('dailyPlay'));
 
 document.addEventListener('change', e => {
   if (e.target.name === 'units') return saveSettings({ units: value('units') });
+  if (e.target.name === 'sound') return saveSettings({ sound: value('sound') });
   if (e.target.id === 'style') return saveSettings({ style: $('style').value });
   if (!kinds().length) e.target.checked = true;       // never zero
   hint(); api.storage.local.set({ options: options() });
@@ -57,7 +62,11 @@ $('saveToken').onclick = async () => {
   settings = { ...settings, ...got.settings };
   for (const name of ['mode', 'moves', 'time']) (boxes(name).find(b => b.value === String(o[name])) ?? boxes(name)[0]).checked = true;
   for (const b of boxes('kinds')) b.checked = o.kinds.includes(b.value);
+  const countries = (await api.runtime.sendMessage({ countries: true }).catch(() => null))?.list ?? [];
+  $('countries').replaceChildren(...countries.map(([code, name]) => new Option(name, 'c:' + code)));
   $('map').value = o.map; if (!$('map').value) $('map').value = 'world';
+  $('rounds').value = o.rounds ?? 5; if (!$('rounds').value) $('rounds').value = 5;
+  (boxes('sound').find(b => b.value === settings.sound) ?? boxes('sound')[0]).checked = true;
   (boxes('units').find(b => b.value === settings.units) ?? boxes('units')[0]).checked = true;
   $('token').value = settings.token;
   $('style').replaceChildren(...Object.entries(MapStyle.STYLES).map(([id, name]) => new Option(name, id, false, id === settings.style)));
@@ -70,7 +79,8 @@ $('saveToken').onclick = async () => {
   }
   const classic = (got.games ?? []).filter(g => g.mode === 'classic'), streaks = (got.games ?? []).filter(g => g.mode === 'streak');
   const parts = [];
-  if (classic.length) parts.push(`Classic: ${classic.length} played, best ${num(Math.max(...classic.map(g => g.score)))}, average ${num(classic.reduce((s, g) => s + g.score, 0) / classic.length)}`);
+  const five = classic.filter(g => (g.of ?? 5) === 5), perRound = classic.reduce((s, g) => s + g.score / (g.of ?? 5), 0) / classic.length;
+  if (classic.length) parts.push(`Classic: ${classic.length} played` + (five.length ? `, best ${num(Math.max(...five.map(g => g.score)))}` : '') + `, average ${num(perRound)} a round`);
   if (streaks.length) parts.push(`Best streak: ${Math.max(...streaks.map(g => g.score))}`);
   $('stats').textContent = parts.join(' · ');
   (busy?.game ? $('goGame') : $('play')).focus();

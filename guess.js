@@ -42,6 +42,7 @@
     button { all: unset; box-sizing: border-box; font: 650 15px/1 system-ui, sans-serif; cursor: pointer; }
     button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
     #quit { top: 16px; left: 16px; padding: 12px 18px; background: #111c; color: #fff; }
+    #snd { top: 16px; left: 96px; padding: 12px 14px; background: #111c; color: #fff; }
     #start { position: static; padding: 11px 14px; display: flex; align-items: center; gap: 8px; }
     #start svg { width: 15px; height: 15px; }
     #cover, #ask { position: absolute; inset: 0; pointer-events: auto; display: grid; place-content: center; justify-items: center; text-align: center; gap: 10px; color: #111; }
@@ -63,6 +64,7 @@
   <div id="shield" hidden></div>
   <div id="ui" hidden>
     <button id="quit" class="chip">Quit</button>
+    <button id="snd" class="chip" title="Change the sound (M)"></button>
     <div id="mid"><div id="time" class="chip" role="timer" hidden></div><div id="dial" role="img"><div id="strip"></div></div></div>
     <div id="board" class="chip"></div>
     <div id="left"><div id="nav">
@@ -96,7 +98,7 @@
   let framed = false, photo = false;
   const begin = () => {
     if (!framed || !photo) return;
-    $('cover').classList.add('gone'); say('begin');
+    $('cover').classList.add('gone'); say('begin'); fx('start');
   };
   document.addEventListener('svb-ready', () => { photo = true; begin(); });
   const text = (tag, s) => { const e = document.createElement(tag); e.textContent = s; return e; };
@@ -105,6 +107,7 @@
     if ('hover' in m) { if (m.hover) setBig(true); else leave1(); }
     if ('keep' in m) { keepOpen = !!m.keep; if (keepOpen) setBig(true); }
     if ('size' in m) $('panel').style.setProperty('--s', m.size);
+    if (m.sfx) fx(m.sfx);
     if (m.nogame) { $('road').hidden = true; $('home').hidden = false; }
     if (m.title) { $('title').textContent = m.title; $('sub').textContent = m.sub ?? ''; }
     if (m.loaded) { framed = true; begin(); }
@@ -114,10 +117,58 @@
     }
     if ('full' in m) { $('panel').classList.toggle('full', !!m.full); $('ui').hidden = !!m.full; if (m.full) $('cover').classList.add('gone'); }
     if ('left' in m) {
+      if (m.left !== lastLeft && m.left != null && lastLeft != null) fx(m.left === 0 ? 'timeup' : m.left <= 10 ? 'tick' : '');
+      lastLeft = m.left;
       $('time').hidden = m.left == null;
       if (m.left != null) { $('time').textContent = `${Math.floor(m.left / 60)}:${String(m.left % 60).padStart(2, '0')}`; $('time').classList.toggle('low', m.left <= 10); }
     }
   });
+
+  // ---- Sound. Every sound is made here by the browser's synthesizer: no audio files, nothing to license.
+  let sound = 'all', ctx = null, out = null, song = 0, step = 0, nextAt = 0, lastLeft = null;
+  const wake = () => {           // browsers only let a page make sound after a click or key press
+    if (sound === 'off') return null;
+    try { ctx ??= new AudioContext(); } catch { return null; }
+    if (!out) { out = ctx.createGain(); out.gain.value = 0.8; out.connect(ctx.destination); }
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    return ctx.state === 'running' ? ctx : null;
+  };
+  const tone = (hz, at, len, { type = 'triangle', vol = 0.16, to = 0 } = {}) => {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(hz, at); if (to) o.frequency.exponentialRampToValueAtTime(to, at + len);
+    g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+    o.connect(g).connect(out); o.start(at); o.stop(at + len + 0.05);
+  };
+  const run = (notes, gap, len, opts) => t => notes.forEach((hz, i) => tone(hz, t + i * gap, len, opts));
+  const FX = {
+    start: run([392, 587], 0.09, 0.22), pin: run([880], 0, 0.07, { vol: 0.1 }), guess: run([440, 660], 0.07, 0.16),
+    great: run([523, 659, 784, 1047], 0.09, 0.3), good: run([523, 659, 784], 0.1, 0.26), ok: run([440, 523], 0.12, 0.24),
+    bad: t => tone(330, t, 0.45, { to: 196, vol: 0.14 }), tick: run([1200], 0, 0.04, { type: 'square', vol: 0.04 }),
+    timeup: t => tone(220, t, 0.5, { type: 'sawtooth', to: 110, vol: 0.1 }), end: run([523, 659, 784, 1047, 1319], 0.11, 0.45)
+  };
+  const fx = name => { const c = wake(); if (c && FX[name]) FX[name](c.currentTime + 0.02); };
+  // A quiet looping tune: four chords with a slow arpeggio on top.
+  const CHORDS = [[220, 261.63, 329.63], [174.61, 220, 261.63], [130.81, 164.81, 196], [196, 246.94, 293.66]], ORDER = [0, 1, 2, 1, 0, 2, 1, 2];
+  const tune = () => {
+    const c = sound === 'all' && $('panel') && !$('panel').classList.contains('full') && !$('ui').hidden ? wake() : null;
+    if (!c) { nextAt = 0; return; }
+    if (nextAt < c.currentTime) nextAt = c.currentTime + 0.05;
+    for (; nextAt < c.currentTime + 0.6; nextAt += 0.32, step++) {
+      const chord = CHORDS[(step >> 3) % 4], beat = step % 8;
+      if (!beat) { chord.forEach(hz => tone(hz, nextAt, 2.7, { type: 'sine', vol: 0.028 })); tone(chord[0] / 2, nextAt, 2.5, { type: 'sine', vol: 0.05 }); }
+      tone(chord[ORDER[beat]] * 2, nextAt, 0.3, { vol: 0.022 });
+    }
+  };
+  const label = () => { $('snd').textContent = { all: 'Sound: all', fx: 'Sound: effects', off: 'Sound: off' }[sound]; };
+  const setSound = async next => {
+    sound = next; label(); if (sound === 'off') out?.gain.setTargetAtTime(0, ctx.currentTime, 0.05); else if (wake()) out.gain.setTargetAtTime(0.8, ctx.currentTime, 0.05);
+    try { await api.storage.local.set({ settings: { ...(await api.storage.local.get('settings')).settings, sound } }); } catch {}
+  };
+  const cycle = () => setSound({ all: 'fx', fx: 'off', off: 'all' }[sound]);
+  $('snd').onclick = e => { cycle(); e.currentTarget.blur(); };
+  api.storage.local.get('settings').then(s => { sound = ['all', 'fx', 'off'].includes(s.settings?.sound) ? s.settings.sound : 'all'; label(); }, label);
+  for (const t of ['pointerdown', 'keydown']) window.addEventListener(t, wake, true);
+  song = setInterval(tune, 200);
 
   // ---- Direction bar and our own compass. Google's compass needle (hidden) says which way the view faces.
   const PX = 2.2, NAMES = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'], LONG = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
@@ -162,6 +213,7 @@
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || !$('ask').hidden) return;
     if (e.code === 'Space' && !shadow.activeElement) { e.preventDefault(); e.stopImmediatePropagation(); say('go'); }
     else if (e.code === 'KeyR') back();
+    else if (e.code === 'KeyM') cycle();
     else if (e.code === 'KeyN' && rules !== '88') press('compass.needle')();
   }, true);
 

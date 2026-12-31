@@ -14,6 +14,19 @@ const MAPS = {
   SA: { name: 'South America', k: 700, b: [-83, -56, -33, 13] },
   OC: { name: 'Oceania', k: 600, b: [110, -48, 180, 0] }
 };
+// A single country as a map ("c:FR"). Its box covers the main land; far-off islands don't stretch it.
+const countryMaps = {};
+const mapOf = id => {
+  if (MAPS[id]) return MAPS[id];
+  if (countryMaps[id]) return countryMaps[id];
+  const c = Geo.list?.find(c => 'c:' + c.c === id); if (!c) return MAPS.world;
+  const boxes = c.p.map(p => p[0].reduce((b, [x, y]) => [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)], [180, 90, -180, -90]));
+  const size = b => (b[2] - b[0]) * (b[3] - b[1]), most = Math.max(...boxes.map(size));
+  const box = boxes.filter(b => size(b) >= most / 10).reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]);
+  const across = metres([box[1], box[0]], [box[3], box[2]]) / 1000;
+  return countryMaps[id] = { name: Geo.name(c.c), k: Math.max(0.5, across / 10), b: box, only: c.c };
+};
+const roundsOf = game => game.of ?? ROUNDS;
 const DAILY = { mode: 'classic', kinds: ['official'], time: 120, moves: 'moving', map: 'world' };
 const today = () => new Date().toLocaleDateString('en-CA');     // YYYY-MM-DD, local time
 
@@ -43,18 +56,18 @@ const pickCountry = (list, weight, rand) => {
 };
 const find = async game => {
   await Geo.load();
-  const { kinds, rounds = [], map = 'world' } = game, box = MAPS[map].b;
+  const { kinds, rounds = [], map = 'world' } = game, { b: box, only } = mapOf(map);
   const rand = game.seed ? seeded(`${game.seed}:${rounds.length}`) : Math.random;
   const type = kinds[Math.floor(rand() * kinds.length)] === 'unofficial' ? 10 : 2;
   const recent = rounds.slice(-5).map(r => r.hit.shape);
-  const all = Geo.list.filter(c => (type === 10 ? c.c !== 'AQ' : c.w) && (map === 'world' || c.r === map));
+  const all = only ? Geo.list.filter(c => c.c === only) : Geo.list.filter(c => (type === 10 ? c.c !== 'AQ' : c.w) && (map === 'world' || c.r === map));
   const fresh = all.filter(c => !recent.includes(c.c)), list = fresh.length > 3 ? fresh : all;
   let error = null, failed = 0;
   for (let n = 0; n < 16; n++) {
     const country = pickCountry(list, c => type === 10 ? 300 + Math.sqrt(c.a) : c.w, rand);
     const radius = Math.round(Math.min(50000, Math.max(3000, Math.sqrt(country.a) * 40)));
     const tries = await Promise.allSettled(Array.from({ length: 8 }, () => Geo.inside(country, rand)).map(p => look(type, p, radius)));
-    const hit = tries.map(r => r.value).find(h => h?.shape && h.at[1] >= box[0] && h.at[0] >= box[1] && h.at[1] <= box[2] && h.at[0] <= box[3]);
+    const hit = tries.map(r => r.value).find(h => only ? h?.shape === only : h?.shape && h.at[1] >= box[0] && h.at[0] >= box[1] && h.at[1] <= box[2] && h.at[0] <= box[3]);
     if (hit) return { ...hit, heading: Math.floor(rand() * 360) };
     if (tries.every(r => r.status === 'rejected')) { error = tries[0].reason; if (++failed > 1) break; }
   }
@@ -72,7 +85,7 @@ const metres = ([a, b], [c, d]) => {
   const r = Math.PI / 180, h = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2;
   return 12742000 * Math.asin(Math.min(1, Math.sqrt(h)));
 };
-const points = (m, map) => { const k = MAPS[map].k * 1000; return m < k / 10000 ? MAX : Math.round(MAX * Math.exp(-m / k)); };
+const points = (m, map) => { const k = mapOf(map).k * 1000; return m < k / 10000 ? MAX : Math.round(MAX * Math.exp(-m / k)); };
 
 // ---- One game per tab
 const key = id => 'game-' + id;
@@ -80,14 +93,15 @@ const load = async id => (await api.storage.session.get(key(id)))[key(id)];
 const save = (id, game) => api.storage.session.set({ [key(id)]: game });
 const last = game => game.rounds.at(-1);
 const total = game => game.mode === 'streak' ? game.rounds.filter(x => x.result?.right).length : game.rounds.reduce((s, x) => s + (x.result?.points ?? 0), 0);
-const bestKey = g => `best-${g.mode}-${g.map}-${g.moves}-${g.time}`;
+const bestKey = g => `best-${g.mode}-${g.map}-${g.moves}-${g.time}` + (g.mode === 'classic' && roundsOf(g) !== ROUNDS ? `-${roundsOf(g)}` : '');
 const answer = r => ({ ...r.result, at: r.hit.at, shape: r.hit.shape, country: r.hit.country });
 
 const view = async game => {
-  const r = last(game);
+  await Geo.load();
+  const r = last(game), m = mapOf(game.map);
   return {
-    mode: game.mode, moves: game.moves, map: game.map, bounds: MAPS[game.map].b, mapName: MAPS[game.map].name, daily: game.daily ?? null,
-    round: game.rounds.length, of: ROUNDS, max: MAX, score: total(game),
+    mode: game.mode, moves: game.moves, map: game.map, bounds: m.b, mapName: m.name, daily: game.daily ?? null,
+    round: game.rounds.length, of: roundsOf(game), max: MAX, score: total(game),
     left: r.deadline ? r.deadline - Date.now() : null, over: game.over, record: !!game.record,
     best: (await api.storage.local.get(bestKey(game)))[bestKey(game)] ?? 0,
     result: r.result && answer(r),
@@ -99,7 +113,7 @@ const finish = async game => {
   game.over = true;
   const score = total(game), k = bestKey(game), old = await api.storage.local.get([k, 'games']);
   if (score > (old[k] ?? 0) && !game.daily) { game.record = true; await api.storage.local.set({ [k]: score }); }
-  const games = [...(old.games ?? []), { when: Date.now(), mode: game.mode, map: game.map, score, daily: !!game.daily }].slice(-200);
+  const games = [...(old.games ?? []), { when: Date.now(), mode: game.mode, map: game.map, score, of: roundsOf(game), daily: !!game.daily }].slice(-200);
   await api.storage.local.set({ games });
   if (game.daily) await api.storage.local.set({ daily: { date: game.daily, score, points: game.rounds.map(r => r.result.points) } });
 };
@@ -125,8 +139,12 @@ const play = async (msg, sender) => {
     if (done?.date === date) return { ok: false, why: 'you already played today' };
     o = { ...DAILY, daily: date, seed: 'daily-' + date };
   }
-  const { mode = 'classic', kinds = ['official'], time = 0, moves = 'moving' } = o, map = MAPS[o.map] ? o.map : 'world';
-  const game = { mode, kinds, time, moves, map, daily: o.daily, seed: o.seed, over: false, rounds: [] };
+  await Geo.load();
+  const { mode = 'classic', kinds = ['official'], time = 0, moves = 'moving' } = o;
+  const country = mode === 'classic' && Geo.list.some(c => 'c:' + c.c === o.map);
+  const map = MAPS[o.map] || country ? o.map : 'world';
+  const of = o.daily ? ROUNDS : Math.min(20, Math.max(1, Math.round(Number(o.of ?? o.rounds) || ROUNDS)));
+  const game = { mode, kinds, time, moves, map, of, daily: o.daily, seed: o.seed, over: false, rounds: [] };
   const hit = inGame && !game.seed ? await nextHit(sender.tab.id, game) : await find(game);
   game.rounds.push({ hit });
   let tab = inGame ? sender.tab : (await api.tabs.query({ active: true, lastFocusedWindow: true }))[0];
@@ -143,7 +161,11 @@ const actions = {
   busy: async () => {
     const r = await running(); if (!r) return {};
     const g = r.game, n = g.rounds.length;
-    return { game: g.mode === 'streak' ? `round ${n} of a country streak` : `round ${n} of 5${g.daily ? ' of the daily challenge' : ''}` };
+    return { game: g.mode === 'streak' ? `round ${n} of a country streak` : `round ${n} of ${roundsOf(g)}${g.daily ? ' of the daily challenge' : ''}` };
+  },
+  countries: async () => {                   // countries Google's cars have covered, for the Map list
+    await Geo.load();
+    return { list: Geo.list.filter(c => c.w).map(c => [c.c, Geo.name(c.c)]).sort((a, b) => a[1].localeCompare(b[1])) };
   },
   peek: async (_m, id) => { const game = await load(id); return game ? view(game) : {}; },
   begin: async (_m, id) => {                 // the photo is on screen: start the clock, once
@@ -155,6 +177,7 @@ const actions = {
   guess: async (msg, id) => {
     const game = await load(id); if (!game) return {};
     const r = last(game);
+    await Geo.load();
     if (!r.result) {
       const late = r.deadline && Date.now() > r.deadline + 3000;
       const pin = !late && Array.isArray(msg.guess) ? msg.guess : null, m = pin && metres(pin, r.hit.at);
@@ -162,13 +185,13 @@ const actions = {
       r.result = { pin, metres: m, points: pin ? points(m, game.map) : 0, picked, right: !!picked && picked === r.hit.shape };
       if (game.mode === 'streak' && !r.result.right) await finish(game);
       await save(id, game);
-      if (game.mode === 'streak' ? !game.over : game.rounds.length < ROUNDS) ahead[id] = find(game).catch(() => null);
+      if (game.mode === 'streak' ? !game.over : game.rounds.length < roundsOf(game)) ahead[id] = find(game).catch(() => null);
     }
     return view(game);
   },
   next: async (_m, id) => {
     const game = await load(id); if (!game || !last(game).result || game.over) return game ? view(game) : {};
-    if (game.mode === 'classic' && game.rounds.length >= ROUNDS) { await finish(game); await save(id, game); return view(game); }
+    if (game.mode === 'classic' && game.rounds.length >= roundsOf(game)) { await finish(game); await save(id, game); return view(game); }
     const hit = await nextHit(id, game);
     game.rounds.push({ hit }); await save(id, game);
     await api.tabs.update(id, { url: link(hit, game) });
@@ -181,7 +204,7 @@ const actions = {
   },
   again: async (_m, id, sender) => {
     const game = await load(id); if (!game?.over || game.daily) return {};
-    return play({ play: game }, sender);
+    return play({ play: { ...game, rounds: game.of } }, sender);
   },
   leave: async (_m, id) => {
     delete ahead[id];

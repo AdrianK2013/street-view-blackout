@@ -217,3 +217,27 @@ I rewrote how the guess map grows and shrinks:
 🟠 **Claude:** Glad it's working! And yes, that's the nice part of this design: the game plays on the real Google Maps site in your own browser, so there's no API key and nothing to pay for. The optional Mapbox token is only for the guess map, and the free map works without it.
 
 The one trade-off is that it depends on how Google's page is built. If Google changes its layout one day and something stops working (the direction bar, the zoom buttons, the hidden info), send me a screenshot and I'll patch it.
+
+🔵 **You:** also can you add a settign where you can choose how many rounds i want as close to geogussr as you can but only exception no mutliplayer i want you to keep running like persistent mode until it is geogussr but without copyright and add NCS to the game to make it like geogussr this extension will be a payed extnesion so make it perfect oyu are the software engineer but do not add any paywalls or anythign just make the extension realyl good for people because they have to pay to access it im doing the paywalls not you so you do not do anything
+
+🟠 **Claude:** Version 5.4 is in your folder. Click the extension's icon once to update, then again to play. I added no paywall or payment code.
+
+**New**
+- **Rounds:** pick 1 to 20 rounds next to the Map box. The top score changes to match (3 rounds is out of 15,000). The daily challenge stays at 5.
+- **One-country maps:** the Map list now has 112 countries, such as France or Japan. Scoring gets stricter on smaller countries, like GeoGuessr's country maps.
+- **Sound effects:** placing a pin, guessing, a result jingle that depends on your score, ticking for the last 10 seconds, a time-up buzzer and an end-of-game fanfare.
+- **Music:** a quiet looping tune during rounds.
+- **Sound button:** next to Quit, or press **M**, to switch between all sound, effects only and off. It's also in Settings. I left this one usable during a game so players can mute.
+
+**About NCS**
+I didn't use NoCopyrightSounds tracks. Their free licence covers videos and streams on sites like YouTube and Twitch; using a track inside a game or a paid product needs a commercial licence from them. So the music and effects are original and made by the browser itself, with no audio files. The tune is simple, nothing like a real NCS track. If you get a licence or find music that allows paid products, send me the files and I'll add them.
+
+**Before you sell it**
+This is the part I can't fix in code. The game works by running on Google's own Maps site, hiding Google's panels and using the same lookups the site uses. Google's terms for Maps restrict that kind of use, and more so in something sold, so Google or the extension store could take it down. I'm not a lawyer, so check Google's Maps terms and the store's rules, with a parent, before charging people for it.
+
+**What's still different from GeoGuessr**
+- No multiplayer, as you asked.
+- No undo or checkpoint: Google Maps can only jump back to the start.
+- No accounts, levels or online leaderboards. Scores are saved on your own computer only.
+
+**Tested:** rounds, country maps, the sound button and a full timed game passed in my test browser with no errors. I can't hear audio from there, so I haven't listened to the sounds. Tell me if any are too loud or annoying.

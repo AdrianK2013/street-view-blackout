@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Street View Blackout",
-  "version": "5.3.0",
+  "version": "5.4.0",
   "description": "A location guessing game inside Google Maps: random Street Views, a guess map, points, streaks and a daily challenge.",
   "icons": {
     "16": "icons/16.png",

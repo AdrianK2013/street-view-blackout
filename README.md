@@ -33,3 +33,7 @@ Replace the files in your folder with the new ones, then click the extension's i
 Guess map: [MapLibre](https://maplibre.org) (bundled), drawing [Mapbox](https://www.mapbox.com) tiles with your token or [OpenFreeMap](https://openfreemap.org) tiles without one; data from OpenStreetMap. Country shapes: Natural Earth, via [world-atlas](https://github.com/topojson/world-atlas).
 
 Repo: https://github.com/AdrianK2013/street-view-blackout
+
+## Sound
+
+All sound is made by the browser's synthesizer inside the extension. There are no audio files, so nothing needs a music licence. Change it in Settings, or during a game with the Sound button or the M key.

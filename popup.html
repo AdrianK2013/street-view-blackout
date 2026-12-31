@@ -4,7 +4,7 @@
 body{margin:0;width:340px;padding:14px 16px;font:15px/1.35 system-ui,sans-serif;background:#f3c623;color:#111}
 fieldset{border:0;margin:0 0 10px;padding:0}
 legend,.label{font-weight:750;padding:0 0 4px;display:block}
-.line{display:flex;align-items:center;gap:10px;margin:0 0 10px}.line .label{padding:0}.line select{flex:1;padding:7px 10px}
+.line{display:flex;align-items:center;gap:10px;margin:0 0 10px}.line .label{padding:0}.line select{flex:1;min-width:0;padding:7px 8px}.line #rounds{flex:0 0 62px}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
 .seg label{position:relative;display:grid;place-content:center;min-height:36px;padding:5px 4px;border-radius:9px;box-shadow:inset 0 0 0 2px #111;font-weight:600;font-size:14px;line-height:1.15;text-align:center;cursor:pointer}
 .seg input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
@@ -34,7 +34,8 @@ a{color:#111}
 <div id="all"><div id="daily"><div><b>Daily challenge</b><span id="dailyText">Same 5 spots for everyone today</span></div><button id="dailyPlay">Play</button></div>
 <fieldset><legend>Game</legend><div class="seg">
 <label><input type="radio" name="mode" value="classic">Classic</label><label><input type="radio" name="mode" value="streak">Country streak</label></div><p id="hint"></p></fieldset>
-<div class="line"><label class="label" for="map">Map</label><select id="map"><option value="world">World</option><option value="EU">Europe</option><option value="AS">Asia</option><option value="AF">Africa</option><option value="NA">North America</option><option value="SA">South America</option><option value="OC">Oceania</option></select></div>
+<div class="line"><label class="label" for="map">Map</label><select id="map"><option value="world">World</option><option value="EU">Europe</option><option value="AS">Asia</option><option value="AF">Africa</option><option value="NA">North America</option><option value="SA">South America</option><option value="OC">Oceania</option><optgroup id="countries" label="One country"></optgroup></select>
+<label class="label" for="rounds">Rounds</label><select id="rounds"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option><option>6</option><option>7</option><option>8</option><option>10</option><option>15</option><option>20</option></select></div>
 <fieldset><legend>Movement</legend><div class="seg">
 <label><input type="radio" name="moves" value="moving">Moving</label><label><input type="radio" name="moves" value="still">No moving</label><label><input type="radio" name="moves" value="nmpz">Frozen (NMPZ)</label></div></fieldset>
 <fieldset><legend>Time per round</legend><div class="seg">
@@ -46,6 +47,8 @@ a{color:#111}
 <details><summary>Settings</summary><div>
 <fieldset style="margin:0"><legend>Distances</legend><div class="seg">
 <label><input type="radio" name="units" value="km">Kilometres</label><label><input type="radio" name="units" value="mi">Miles</label></div></fieldset>
+<fieldset style="margin:0"><legend>Sound</legend><div class="seg">
+<label><input type="radio" name="sound" value="all">Music and effects</label><label><input type="radio" name="sound" value="fx">Effects only</label><label><input type="radio" name="sound" value="off">Off</label></div></fieldset>
 <div><label class="label" for="token">Mapbox access token</label>
 <div class="row"><input type="text" id="token" placeholder="pk.…" autocomplete="off" spellcheck="false"><button id="saveToken">Save</button></div>
 <small id="tokenText" role="status"></small></div>

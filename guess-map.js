@@ -63,11 +63,11 @@ const click = async e => {
     $('guess').textContent = `Guess ${Geo.name(code)}`;
   } else if (pin) pin.setLngLat(e.lngLat);
   else { pin = dot('mine', e.lngLat, { draggable: true }); $('guess').textContent = 'Guess'; }
-  $('guess').disabled = false;
+  $('guess').disabled = false; tell({ sfx: 'pin' });
 };
 const submit = async () => {
   if (!playing) return;
-  playing = false; clearInterval(clock); $('guess').disabled = true; $('guess').textContent = 'Checking…';
+  playing = false; clearInterval(clock); $('guess').disabled = true; $('guess').textContent = 'Checking…'; tell({ sfx: 'guess' });
   const at = pin?.getLngLat().wrap();
   const s = await ask({ guess: at ? [at.lat, at.lng] : 'none', country: picked });
   if (s?.result) finish(s); else $('guess').textContent = "This round's answer got lost";
@@ -131,6 +131,7 @@ const finish = async s => {
   if (s.mode === 'streak') {
     open(); $('meter').hidden = true;
     const box = new maplibregl.LngLatBounds(), { right } = s.result;
+    tell({ sfx: right ? 'great' : 'bad' });
     dot('answer', [s.result.at[1], s.result.at[0]]); box.extend([s.result.at[1], s.result.at[0]]);
     fit(box, 3.5);
     if (s.result.picked && !right) paint('mine', s.result.picked, '#111'); else if (map.getLayer('mine')) paint('mine', null, '#111');
@@ -142,6 +143,7 @@ const finish = async s => {
     $('next').textContent = 'Keep going';
   } else {
     show([s.result]); fill(s.result.points / s.max);
+    tell({ sfx: s.result.points >= s.max * .9 ? 'great' : s.result.points >= s.max / 2 ? 'good' : s.result.points >= s.max / 10 ? 'ok' : 'bad' });
     count(s.result.points, v => `${num(v)} points`);
     $('line').textContent = (s.result.pin ? `You were ${distance(s.result.metres)} away.` : 'You ran out of time.') + ` Round ${s.round} of ${s.of}.`;
     $('next').textContent = s.round < s.of ? 'Next round' : 'See your results';
@@ -150,7 +152,7 @@ const finish = async s => {
 };
 const square = p => p >= 4500 ? '🟩' : p >= 3000 ? '🟨' : p >= 1500 ? '🟧' : '🟥';
 const summary = s => {
-  show(s.summary); fill(s.score / (s.max * s.of));
+  show(s.summary); fill(s.score / (s.max * s.of)); tell({ sfx: 'end' });
   const title = s.daily ? `Daily challenge, ${new Date(s.daily + 'T12:00').toLocaleDateString('en', { month: 'long', day: 'numeric' })}` : `${s.mapName} map`;
   $('place').textContent = [title, s.daily ? '' : record(s)].filter(Boolean).join(' · ');
   count(s.score, v => `${num(v)} / ${num(s.max * s.of)}`);
