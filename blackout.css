@@ -1,0 +1,23 @@
+/* Boxes are the page's own panels painted black, so they always match the panel's size,
+   including the mini-map growing on hover. Their contents are hidden, so they can't be selected. */
+html[data-svb] :is(.C5SiJf, [jsaction*="titlecard.main"], .F63Kk, [data-svb-box], .gm-iv-address) {
+  background: #000 !important; border-color: #000 !important; color: transparent !important; opacity: 1 !important;
+  user-select: none !important; -webkit-user-select: none !important;
+}
+html[data-svb] :is(.C5SiJf, [jsaction*="titlecard.main"], [data-svb-box], .gm-iv-address) * {
+  visibility: hidden !important; user-select: none !important; -webkit-user-select: none !important;
+}
+/* Invisible but still there for the mouse, so the mini-map can grow on hover */
+html[data-svb] .F63Kk * { opacity: 0 !important; }
+/* Place-name popups */
+html[data-svb] :is(.OZ8kuc, .aPKjCe) { background: #000 !important; }
+html[data-svb] :is(.OZ8kuc, .aPKjCe) * , html[data-svb] .aPKjCe { visibility: hidden !important; }
+/* Things that would give the place away when clicked */
+html[data-svb] :is([jsaction*="imageheader.share"], [jsaction*="runway.expand"], .PlF8V,
+  [jsaction*="minimap.split"], a[href*="/local/imagery/report"], a[href*="/local/content/rap"],
+  a[href*="cbll="], a[href*="cbp="]) { display: none !important; }
+/* Search box, only while it has something typed in it */
+html[data-svb] input[data-svb-filled] {
+  background: #000 !important; color: #000 !important; -webkit-text-fill-color: #000 !important; caret-color: #fff;
+}
+html[data-svb] input[data-svb-filled]::selection { background: #000 !important; color: #000 !important; }
