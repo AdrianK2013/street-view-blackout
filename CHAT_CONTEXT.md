@@ -211,3 +211,9 @@ I rewrote how the guess map grows and shrinks:
 - Moving quickly in and out no longer leaves it stuck big or small.
 
 **What I tested:** all of it passed in my test browser with a stand-in page. On real Google Maps I confirmed the game can read the direction from Google's hidden compass and that the hidden zoom button still works when the game presses it. I couldn't watch the bar turn live in your Edge, so if it doesn't move when you look around, tell me.
+
+🔵 **You:** its perfect cuz we dont need stupid google maps api key to run it which costs hell of money
+
+🟠 **Claude:** Glad it's working! And yes, that's the nice part of this design: the game plays on the real Google Maps site in your own browser, so there's no API key and nothing to pay for. The optional Mapbox token is only for the guess map, and the free map works without it.
+
+The one trade-off is that it depends on how Google's page is built. If Google changes its layout one day and something stops working (the direction bar, the zoom buttons, the hidden info), send me a screenshot and I'll patch it.
