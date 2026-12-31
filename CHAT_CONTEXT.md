@@ -241,3 +241,13 @@ This is the part I can't fix in code. The game works by running on Google's own 
 - No accounts, levels or online leaderboards. Scores are saved on your own computer only.
 
 **Tested:** rounds, country maps, the sound button and a full timed game passed in my test browser with no errors. I can't hear audio from there, so I haven't listened to the sounds. Tell me if any are too loud or annoying.
+
+🔵 **You:** can you generate audio like chatgpt
+
+🟠 **Claude:** Not in the same way. I don't have an AI music or voice generator, so I can't produce a realistic song or a spoken voice from a description.
+
+What I can do is make audio with code:
+- **In the game:** sounds built live by the browser, which is what version 5.4 does now.
+- **As files:** I can write a program that composes music note by note and save it as a real audio file (WAV). It would sound like synth or retro game music, not like a studio track.
+
+For the game, that second option could give you a much fuller soundtrack than the simple loop that's in there now: proper melodies, bass, drums, and a few different tracks. Want me to compose a few and add them?
