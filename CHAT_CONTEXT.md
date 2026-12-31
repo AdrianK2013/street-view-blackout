@@ -103,3 +103,26 @@ If time runs out, your pin counts as your guess. With no pin, you get 0. Refresh
 You play on Google Maps itself, but the small map for guessing is OpenFreeMap, because Google charges for putting its map inside an extension.
 
 I played a full 5-round game in a test Chrome with a stand-in Maps page, and checked on real Google Maps that no-moving mode blocks walking. The full game hasn't been played on the real site yet, so you're first. If anything looks off, send me a screenshot.
+
+🔵 **You:** make the extension not use the black boxes anymore just with no info with the extension using javascript to remvoe it and also make it really geogussr
+
+🟠 **Claude:** **Version 4 is already running in your Edge, so you don't need to press Reload.** If you had a game open, the update ended it, so refresh that tab and click the extension's icon to start a new one.
+
+**No more black boxes**
+JavaScript now deletes the address, mini-map, search bar, Share button, X and links. All you see is the full-screen photo and the game. Normal Google Maps isn't touched.
+
+**Much closer to GeoGuessr**
+- **Classic:** 5 rounds, up to 25,000 points, scored almost the same way as GeoGuessr's world map.
+- **Country streak:** click the country you think you're in. One wrong guess ends it.
+- **Movement:** Moving, No moving, or Frozen (NMPZ: no moving, panning or zooming).
+- **Time per round:** none, 10 s, 30 s, 1 min or 2 min.
+- **Better spots:** it picks a country first, then a road Google's cars have driven, so no more random museum interiors. Unofficial photos can still be anything.
+- **Layout:** the guess map is bottom right, the score top right, and the compass and zoom bottom left.
+- **Results:** they show the country and its flag, and your best score is saved.
+- **Shortcuts:** Space guesses or goes to the next round, and R takes you back to the start.
+
+I gave it its own yellow road-sign look instead of copying GeoGuessr's design.
+
+**Updates are easier too.** When I put new files in your folder, just click the extension's icon and it loads them by itself.
+
+**What I tested:** both game types, the timer, Frozen mode and quitting all passed in my test browser. In your Edge on the real Google Maps, I saw real spots load with everything removed, and the score, timer and Quit worked. I couldn't see the new guess map there, because Edge stops drawing windows that are in the background. If it's black when you play, send me a screenshot.
