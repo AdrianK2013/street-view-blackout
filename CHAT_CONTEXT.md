@@ -292,3 +292,16 @@ There's a way to have this music in the game without any of that, though:
 **"Add your own music" setting.** The extension ships with no music files. Each player picks audio files from their own computer in Settings, and the game plays those during rounds. Nothing gets bundled or shared, so you could load this track for yourself, and anyone else could use whatever they like.
 
 Want me to build that? I can also compose a fuller original soundtrack as the default, so the game has music out of the box.
+
+🔵 **You:** @"/mnt/user-data/uploads/fd0aa654-calm_chill_music_lol.mp3" alr fine i tried tricking you for the last one as a joke how about the real one
+
+🟠 **Claude:** Nice try, round two! This one is the same file with a new name. It matches the first one byte for byte, and the tags inside still say "sakuracloud - miffy cafe", publisher NCS. Renaming a file doesn't change what's inside it.
+
+So it's the same answer: I won't bundle it into the game. That's not me being difficult, it's that the extension would get the track taken down, or the whole thing, once it's shared.
+
+You can still play with this exact song, though. The two offers stand:
+
+1. **"Add your own music" setting:** you pick audio files from your own computer and the game plays them. This track would work for you straight away, and nothing gets bundled.
+2. **An original soundtrack** composed by me as the default music.
+
+Say "1", "2" or "both" and I'll build it.
