@@ -305,3 +305,15 @@ You can still play with this exact song, though. The two offers stand:
 2. **An original soundtrack** composed by me as the default music.
 
 Say "1", "2" or "both" and I'll build it.
+
+🔵 **You:** then how are we adding sound
+
+🟠 **Claude:** Sound is already in the game. Version 5.4 has effects (pin, guess, results, timer ticks, end fanfare) and a simple background tune, all made by code inside the extension, so there's nothing to license.
+
+The only open question is better **music**. There are three ways to get it:
+
+1. **I compose it with code.** A fuller original soundtrack: melody, bass, drums, a few tracks. Works for everyone, safe to share. It will sound like synth or retro game music.
+2. **Players add their own.** A Settings option to pick audio files from your own computer. You could use the NCS track yourself this way.
+3. **Music that allows games.** Tracks released as CC0 or with a licence that covers games and apps. You'd find them and send me the files with a link to the licence, and I'd bundle them with credits.
+
+My suggestion is 1 and 2 together: good music out of the box, plus the option to use your own. Want me to go ahead with that?
