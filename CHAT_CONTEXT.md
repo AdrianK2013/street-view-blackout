@@ -79,3 +79,27 @@ Then click the extension's icon from any tab, and you should land somewhere rand
 I updated the `street-view-blackout` folder in your Downloads. It was still on version **1.0**, which explains why random spots weren't working and normal Google Maps was getting blacked out. Those fixes came in version 2, so you're getting them now along with the guess map.
 
 If it still says 1.0.0 after you reload, Edge is using a different copy of the folder. Tell me and I'll help you find it. Don't delete or move the folder in Downloads, or the extension will stop working.
+
+🔵 **You:** can you make the extension more like geogussr but using google maps site only
+
+🟠 **Claude:** **It's now a full guessing game inside Google Maps.** The new files are already in your extension folder, so go to `edge://extensions`, click **Reload** on Street View Blackout and check that it says **3.0.0**.
+
+**How a game works**
+1. Click the extension's icon, pick your rules and press **Play 5 rounds**.
+2. Look around, drop your pin on the map and press **Guess**.
+3. You get up to **5,000 points** per round. The closer you are, the more you get, and within 50 m is a perfect score.
+4. After 5 rounds you see your total out of **25,000** and all your guesses on one map. Click any round to visit that place.
+
+**What's new**
+- **Rules:** turn moving on or off, and set a time limit of 30 seconds, 1, 2 or 5 minutes, or none.
+- **Scoreboard:** your round, score and time left sit at the top of the screen.
+- **Back to start:** takes you back if you get lost walking around.
+- **Full-screen results** after every guess.
+
+If time runs out, your pin counts as your guess. With no pin, you get 0. Refreshing doesn't reset the timer.
+
+**Two things changed:** clicking the icon now opens the rules first instead of sending you straight to a random spot, and the X now quits the whole game.
+
+You play on Google Maps itself, but the small map for guessing is OpenFreeMap, because Google charges for putting its map inside an extension.
+
+I played a full 5-round game in a test Chrome with a stand-in Maps page, and checked on real Google Maps that no-moving mode blocks walking. The full game hasn't been played on the real site yet, so you're first. If anything looks off, send me a screenshot.

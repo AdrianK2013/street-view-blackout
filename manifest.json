@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Street View Blackout",
-  "version": "2.1.0",
-  "description": "Drops you somewhere random in Street View with everything that says where you are blacked out.",
+  "version": "3.0.0",
+  "description": "A location guessing game inside Google Maps: 5 random Street Views, one map, up to 25,000 points.",
   "icons": {
     "16": "icons/16.png",
     "48": "icons/48.png",
@@ -10,7 +10,7 @@
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Random Street View",
+    "default_title": "Play Street View Blackout",
     "default_icon": {
       "16": "icons/16.png",
       "48": "icons/48.png",

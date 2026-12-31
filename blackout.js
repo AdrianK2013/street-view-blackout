@@ -19,6 +19,9 @@
   const now = performance.now.bind(performance), ask = window.confirm.bind(window);
   const go = u => location.replace(u);
   const PANELS = '.C5SiJf, [jsaction*="titlecard.main"], .F63Kk, .OZ8kuc';
+  const still = /^\/maps\/@0,0,3a,75y,/.test(location.pathname);     // no-moving round
+  const photo = u => (u.match(/!1s([^!?&]+)!2e/) || [])[1];
+  const first = photo(location.pathname);
   let on = true, real = '', seen = false;
   root.setAttribute('data-svb', '');
   store.set(location.pathname);
@@ -29,7 +32,7 @@
     const id = u.match(/!1s([^!?&]+)!2e(\d+)/); if (!id) return '';
     const h = (u.match(/,(-?[\d.]+)h/) || [])[1] || 0;
     const size = (u.match(/!7i\d+!8i\d+/) || [''])[0];
-    return `/maps/@0,0,3a,90y,${h}h,90t/data=!3m${size ? 6 : 4}!1e1!3m${size ? 4 : 2}!1s${id[1]}!2e${id[2]}${size}`;
+    return `/maps/@0,0,3a,${still ? 75 : 90}y,${h}h,90t/data=!3m${size ? 6 : 4}!1e1!3m${size ? 4 : 2}!1s${id[1]}!2e${id[2]}${size}`;
   };
 
   // ---- Address bar and tab title
@@ -39,7 +42,10 @@
     History.prototype[k] = function (state, t, url) {
       if (!on || url == null) return native.apply(this, arguments);
       const full = new URL(url, location.origin).href;
-      if (isStreetView(full) && !full.includes('/maps/place/')) { seen = true; real = full; store.set(safeLink(full) || store.get()); }
+      if (isStreetView(full) && still && photo(full) && decodeURIComponent(photo(full)) !== decodeURIComponent(first)) {
+        root.setAttribute('data-svb', 'cover');          // walked somewhere: back to the start
+        setTimeout(() => go(store.get()), 0);
+      } else if (isStreetView(full) && !full.includes('/maps/place/')) { seen = true; real = full; store.set(safeLink(full) || store.get()); }
       else if (seen) {                       // something tried to leave for the map without giving up
         root.setAttribute('data-svb', 'cover');
         setTimeout(() => go(store.get()), 0);
@@ -51,7 +57,7 @@
 
   // ---- Giving up is the only way to see the answer
   const giveUp = button => {
-    if (!ask('Give up and see where you are?')) return;
+    if (!ask('Quit the game and see where you are?')) return;
     on = false; store.set('');
     if (real && !/\/@0,0,/.test(real)) go(real);
     else { root.removeAttribute('data-svb'); button?.click(); }
@@ -62,7 +68,7 @@
     if (!on) return;
     on = false; real = ''; store.set('');
     window.stop();
-    root.innerHTML = '<head><title>Round cancelled</title></head><body style="margin:15vh auto;max-width:26em;padding:0 1em;font:18px/1.5 system-ui;text-align:center"><h1>Round cancelled</h1><p>Developer tools were opened, so this spot was thrown away. Close them and click the extension for a new one.</p></body>';
+    root.innerHTML = '<head><title>Round cancelled</title></head><body style="margin:15vh auto;max-width:26em;padding:0 1em;font:18px/1.5 system-ui;text-align:center"><h1>Round cancelled</h1><p>Developer tools were opened, so this spot was thrown away. Close them and click the extension to start again.</p></body>';
     root.removeAttribute('data-svb');
   };
   setInterval(() => { if (!on) return; const t = now(); debugger; if (now() - t > 150) cancel(); }, 400);
@@ -72,7 +78,7 @@
   const trim = u => {
     if (!on || !/\/maps\/photometa\/(si\/)?v1/.test(String(u))) return u;
     return String(u).replace(/!4m(\d+)((?:!1e\d+)+)/, (_, n, list) => {
-      const all = list.match(/!1e\d+/g), keep = all.filter(x => !/^!1e[258]$/.test(x));
+      const all = list.match(/!1e\d+/g), keep = all.filter(x => !(still ? /^!1e[2568]$/ : /^!1e[258]$/).test(x));  // 6 is the photos you can walk to
       return `!4m${n - all.length + keep.length}${keep.join('')}`;
     });
   };

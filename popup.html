@@ -1,13 +1,20 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><title>Random Street View</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Street View Blackout</title>
 <style>
-body{margin:0;width:230px;padding:16px;font:15px/1.4 system-ui,sans-serif;background:#f3c623;color:#111}
-p{margin:0 0 12px;font-weight:600;min-height:21px}
-label{display:flex;align-items:center;gap:10px;padding:9px 0;cursor:pointer;border-top:1px solid #0002}
+body{margin:0;width:250px;padding:16px;font:15px/1.4 system-ui,sans-serif;background:#f3c623;color:#111}
+fieldset{border:0;margin:0 0 14px;padding:0}legend{font-weight:700;padding:0 0 4px}
+label{display:flex;align-items:center;gap:10px;padding:5px 0;cursor:pointer}
 input{width:19px;height:19px;margin:0;accent-color:#111;cursor:pointer}
-input:focus-visible,a:focus-visible{outline:3px solid #111;outline-offset:2px}
-a{color:#111}
+select{font:inherit;margin-left:auto;padding:5px 8px;border:2px solid #111;border-radius:8px;background:#fff;color:#111}
+button{width:100%;font:700 17px system-ui,sans-serif;border:0;border-radius:10px;padding:12px;background:#111;color:#fff;cursor:pointer}
+button:disabled{opacity:.5}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+p{margin:10px 0 0}p:empty{display:none}
 </style>
-<p id="status" role="status">Finding a random spot…</p>
+<fieldset><legend>Street View</legend>
 <label><input type="checkbox" id="official">Official (Google)</label>
-<label><input type="checkbox" id="unofficial">Unofficial (people's photos)</label>
+<label><input type="checkbox" id="unofficial">Unofficial (people's photos)</label></fieldset>
+<fieldset><legend>Rules</legend>
+<label><input type="checkbox" id="move">Moving allowed</label>
+<label>Time per round <select id="time"><option value="0">No limit</option><option value="30">30 s</option><option value="60">1 min</option><option value="120">2 min</option><option value="300">5 min</option></select></label></fieldset>
+<button id="play">Play 5 rounds</button><p id="status" role="status"></p>
 <script src="popup.js"></script></html>
