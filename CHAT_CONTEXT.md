@@ -380,3 +380,14 @@ The Google Maps logo now sits inside a small dark pill that hugs it, and the hol
 If "far off from its buddies" meant something other than the Pause button, send me a screenshot and I'll line it up.
 
 Tested in my test browser. I can't hear the music from there, so I checked the pause logic but not the sound itself.
+
+🔵 **You:** alr wanna play some black boxes
+
+🟠 **Claude:** Yes! Happy New Year, and it's still 1–0 to me, so you've got a score to settle.
+
+Pick how you want to set it up:
+
+1. **Like last time:** open a Street View spot in the browser pane here in the Claude app. I'll put the black boxes over the address, the mini map and the street names before I look at anything, and I won't read the address bar.
+2. **With your extension:** start a round in Edge. It already hides everything, so no boxes needed. I'd look at your Edge window with a screenshot and guess from that.
+
+Get a spot on screen, tell me which way you went, and say "ready". Make it a hard one.
