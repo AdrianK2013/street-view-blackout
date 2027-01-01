@@ -391,3 +391,17 @@ Pick how you want to set it up:
 2. **With your extension:** start a round in Edge. It already hides everything, so no boxes needed. I'd look at your Edge window with a screenshot and guess from that.
 
 Get a spot on screen, tell me which way you went, and say "ready". Make it a hard one.
+
+🔵 **You:** ready
+
+🟠 **Claude:** I have to call this round off, because I saw the answer by accident.
+
+When I reached into the browser pane to put the boxes up, the browser handed me the tab's title and address before anything was covered. The title said "3239 Locust Cir" and the address had the coordinates (about 43.123, -77.294, near Rochester, New York). I never looked at the photo, but a guess now would be cheating, so no point for me. Still 1–0.
+
+That leak comes from the tab itself, so boxes on the page can't stop it. Your extension can, because it changes the tab's title to "Street View" and hides the address:
+
+1. In Edge, click the extension and press **Play** to start a round.
+2. Say "ready".
+3. I'll take one screenshot of your Edge window and guess from the photo alone.
+
+Pick a different spot than Locust Circle, obviously.
