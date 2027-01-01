@@ -405,3 +405,11 @@ That leak comes from the tab itself, so boxes on the page can't stop it. Your ex
 3. I'll take one screenshot of your Edge window and guess from the photo alone.
 
 Pick a different spot than Locust Circle, obviously.
+
+🔵 **You:** ready
+
+🟠 **Claude:** The request to look at your Edge window was turned down, so I haven't seen anything yet and haven't guessed.
+
+If that was a mis-click, say "ready" again and press Allow when it asks. It only lets me see Edge, not click or type in it.
+
+If you'd rather not give me that, just take a screenshot of the round yourself and send it here. That works just as well, and the extension has already hidden the giveaways.
